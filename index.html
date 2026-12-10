@@ -8,10 +8,6 @@
   <!-- Leaflet -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-  <!-- MapLibre + Leaflet binding (needed to draw the OpenFreeMap vector style inside Leaflet) -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css" />
-  <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
 
   <style>
     :root {
@@ -86,6 +82,10 @@
       box-shadow: 0 1px 6px rgba(0,0,0,.2); padding: 3px 8px;
     }
 
+    /* Mute the busy OSM colors a bit so the school layers stand out.
+       Delete this rule for the stock OSM look. */
+    .basemap-streets { filter: saturate(0.55) brightness(1.03); }
+
     /* subtle lift on point markers */
     .school-point { filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
 
@@ -102,9 +102,12 @@
     // ---------------------------------------------------------------
     // Basemaps
     // ---------------------------------------------------------------
+    // Raster (image) tiles, so Leaflet moves the basemap and the data together.
+    // Standard OSM tiles are fine for light/demo use; see
+    // https://operations.osmfoundation.org/policies/tiles/ before heavy use.
     const BASEMAP = {
-      style: "https://tiles.openfreemap.org/styles/liberty",
-      attribution: '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank">&copy; OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>',
+      url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors',
     };
     const AERIAL = {
       url: "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",
@@ -144,9 +147,11 @@
     L.control.zoom({ position: "bottomright" }).addTo(map);
     L.control.scale({ position: "bottomleft", imperial: true, metric: false }).addTo(map);
 
-    const streets = L.maplibreGL({
-      style: BASEMAP.style,
+    const streets = L.tileLayer(BASEMAP.url, {
       attribution: BASEMAP.attribution,
+      maxNativeZoom: 19, // OSM tiles go to 19; Leaflet upscales to 20
+      maxZoom: 20,
+      className: "basemap-streets",
     }).addTo(map);
 
     const aerial = L.tileLayer(AERIAL.url, {
