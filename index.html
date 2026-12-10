@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kildeer Countryside CCSD 96 – School Facilities</title>
+
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- MapLibre + Leaflet binding (needed to draw the OpenFreeMap vector style inside Leaflet) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css" />
+  <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
+
+  <style>
+    :root {
+      --ink: #1f2933;
+      --muted: #5f6b76;
+      --panel: rgba(255, 255, 255, 0.96);
+      --shadow: 0 2px 12px rgba(15, 23, 42, 0.18);
+      --radius: 10px;
+    }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--ink);
+    }
+    #map { position: absolute; inset: 0; background: #e9ecef; }
+
+    /* ---------- Info / legend panel ---------- */
+    .info-panel {
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      padding: 14px 16px 12px;
+      width: 260px;
+      line-height: 1.35;
+    }
+    .info-panel h1 { font-size: 15px; margin: 0 0 2px; font-weight: 650; letter-spacing: 0.1px; }
+    .info-panel .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .legend-title {
+      font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.7px;
+      color: var(--muted); margin: 10px 0 6px; font-weight: 600;
+    }
+    .legend-row { display: flex; align-items: center; gap: 9px; font-size: 12.5px; margin: 4px 0; }
+    .sw-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); flex: none; }
+    .sw-fill { width: 16px; height: 11px; border-radius: 2px; flex: none; }
+    .sw-parcel { width: 16px; height: 11px; border-radius: 2px; flex: none; border: 1.5px dashed #6b7280; background: rgba(107,114,128,.10); box-sizing: border-box; }
+    .zoom-hint {
+      margin-top: 10px; padding: 7px 9px; border-radius: 7px;
+      background: #f1f5f9; font-size: 12px; color: var(--muted);
+    }
+    .zoom-hint b { color: var(--ink); font-weight: 600; }
+    .load-error {
+      margin-top: 10px; padding: 8px 10px; border-radius: 7px;
+      background: #fdecec; color: #8a1c1c; font-size: 12px; display: none;
+    }
+
+    /* ---------- Leaflet control polish ---------- */
+    .leaflet-control-layers {
+      border: none !important; border-radius: var(--radius) !important;
+      box-shadow: var(--shadow) !important; font-size: 12.5px;
+    }
+    .leaflet-control-layers-expanded { padding: 10px 12px 10px 10px; }
+    .leaflet-control-layers-separator { margin: 6px -12px 6px -10px; }
+    .leaflet-bar { border: none !important; box-shadow: var(--shadow) !important; border-radius: 8px !important; overflow: hidden; }
+    .leaflet-bar a { color: var(--ink); }
+
+    /* ---------- Popups & tooltips ---------- */
+    .leaflet-popup-content-wrapper { border-radius: var(--radius); box-shadow: var(--shadow); }
+    .leaflet-popup-content { margin: 12px 14px; font-size: 12.5px; line-height: 1.45; min-width: 230px; }
+    .pp-name { font-size: 14px; font-weight: 650; margin: 0 0 2px; }
+    .pp-tag {
+      display: inline-block; font-size: 11px; font-weight: 600; color: #fff;
+      padding: 1px 7px; border-radius: 999px; margin: 2px 0 8px;
+    }
+    .pp-shared { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 6px; font-weight: 600; }
+    .pp-school + .pp-school { border-top: 1px solid #e5e7eb; margin-top: 8px; padding-top: 8px; }
+    .pp-table { border-collapse: collapse; width: 100%; }
+    .pp-table td { padding: 2px 0; vertical-align: top; }
+    .pp-table td:first-child { color: var(--muted); padding-right: 10px; white-space: nowrap; }
+    .pp-foot { margin-top: 8px; padding-top: 6px; border-top: 1px solid #e5e7eb; font-size: 11px; color: var(--muted); }
+    .leaflet-tooltip.school-tip {
+      font-size: 12px; font-weight: 600; border: none; border-radius: 6px;
+      box-shadow: 0 1px 6px rgba(0,0,0,.2); padding: 3px 8px;
+    }
+
+    /* subtle lift on point markers */
+    .school-point { filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+
+    @media (max-width: 600px) {
+      .info-panel { width: 210px; padding: 10px 12px; }
+      .info-panel .legend-group-zoomed { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <script>
+    // ---------------------------------------------------------------
+    // Basemaps
+    // ---------------------------------------------------------------
+    const BASEMAP = {
+      style: "https://tiles.openfreemap.org/styles/liberty",
+      attribution: '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank">&copy; OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>',
+    };
+    const AERIAL = {
+      url: "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",
+      attribution: "Imagery: USGS The National Map",
+    };
+
+    // ---------------------------------------------------------------
+    // Data + display rules
+    // ---------------------------------------------------------------
+    const DATA = {
+      points: "data/D96_School_Points.geojson",
+      footprints: "data/D96_School_Footprints.geojson",
+      parcels: "data/D96_School_Parcels.geojson",
+    };
+
+    // Zoom rules: points when zoomed out, footprints when zoomed in.
+    const ZOOM = {
+      pointsMax: 14,     // points shown at zoom <= 14
+      footprintsMin: 15, // footprints shown at zoom >= 15
+      parcelsMin: 14,    // parcels (campus grounds) shown at zoom >= 14
+    };
+
+    // One color per school level, used across all three layers.
+    const LEVELS = {
+      "Early Learning":  { color: "#E0912F", dark: "#9A5D12" },
+      "Elementary":      { color: "#2F7FC1", dark: "#1B4F7A" },
+      "Middle":          { color: "#7A4FBF", dark: "#4B2C7F" },
+      "District Office": { color: "#5B6770", dark: "#353D43" },
+    };
+    const levelStyle = (lvl) => LEVELS[lvl] || { color: "#6B7280", dark: "#374151" };
+
+    // ---------------------------------------------------------------
+    // Map + basemaps
+    // ---------------------------------------------------------------
+    const map = L.map("map", { zoomControl: false, maxZoom: 20, minZoom: 10 })
+      .setView([42.19, -87.99], 13);
+    L.control.zoom({ position: "bottomright" }).addTo(map);
+    L.control.scale({ position: "bottomleft", imperial: true, metric: false }).addTo(map);
+
+    const streets = L.maplibreGL({
+      style: BASEMAP.style,
+      attribution: BASEMAP.attribution,
+    }).addTo(map);
+
+    const aerial = L.tileLayer(AERIAL.url, {
+      attribution: AERIAL.attribution,
+      maxNativeZoom: 16, // service is cached to level 16; Leaflet upscales beyond that
+      maxZoom: 20,
+    });
+
+    // Draw order: parcels under footprints under points.
+    map.createPane("parcels").style.zIndex = 410;
+    map.createPane("footprints").style.zIndex = 420;
+    map.createPane("points").style.zIndex = 430;
+
+    // ---------------------------------------------------------------
+    // Helpers
+    // ---------------------------------------------------------------
+    const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const has = (v) => v !== null && v !== undefined && v !== "" && v !== "None";
+
+    // Some schools share a building or parcel (Country Meadows + Woodlawn,
+    // Ivy Hall + District Office). Those come in as duplicate geometries, so
+    // merge them into one feature that remembers every school on it.
+    function mergeSharedGeometries(fc) {
+      const byGeom = new Map();
+      for (const f of fc.features) {
+        const key = JSON.stringify(f.geometry);
+        if (byGeom.has(key)) byGeom.get(key).properties._schools.push(f.properties);
+        else byGeom.set(key, { ...f, properties: { ...f.properties, _schools: [f.properties] } });
+      }
+      return { type: "FeatureCollection", features: [...byGeom.values()] };
+    }
+
+    function schoolBlock(p) {
+      const lvl = levelStyle(p.sch_level);
+      const rows = [];
+      if (has(p.grades)) rows.push(["Grades", esc(p.grades)]);
+      if (has(p.enroll)) rows.push(["Enrollment", `${Number(p.enroll).toLocaleString()}${has(p.enr_year) ? ` <span style="color:var(--muted)">(${esc(p.enr_year)})</span>` : ""}`]);
+      rows.push(["Address", `${esc(p.address)}<br>${esc(p.city)}, ${esc(p.state)} ${esc(p.zip)}`]);
+      if (has(p.phone)) rows.push(["Phone", esc(p.phone)]);
+      if (has(p.website)) rows.push(["Website", `<a href="${esc(p.website)}" target="_blank" rel="noopener">${esc(p.website.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</a>`]);
+      if (has(p.police)) rows.push(["Police", esc(p.police)]);
+      if (has(p.fire_dist)) rows.push(["Fire", esc(p.fire_dist)]);
+      return `
+        <div class="pp-school">
+          <div class="pp-name">${esc(p.sch_name)}</div>
+          <span class="pp-tag" style="background:${lvl.color}">${esc(p.sch_level)}</span>
+          <table class="pp-table">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>
+        </div>`;
+    }
+
+    function popupHtml(props) {
+      const schools = props._schools || [props];
+      const shared = schools.length > 1
+        ? `<div class="pp-shared">Shared ${props.feat_type === "Parcel" ? "parcel" : "building"}</div>` : "";
+      const foot = [];
+      if (has(props.feat_desc)) foot.push(esc(props.feat_desc));
+      if (has(props.area_sqft)) foot.push(`${Math.round(props.area_sqft).toLocaleString()} sq ft`);
+      if (has(props.pin) && props.feat_type === "Parcel") foot.push(`PIN ${esc(props.pin)}`);
+      return `${shared}${schools.map(schoolBlock).join("")}
+        <div class="pp-foot">${esc(props.feat_type)}${foot.length ? " · " + foot.join(" · ") : ""}</div>`;
+    }
+
+    function tooltipText(props) {
+      return (props._schools || [props]).map((s) => esc(s.sch_name)).join(" + ");
+    }
+
+    function bindInfo(feature, layer) {
+      layer.bindPopup(popupHtml(feature.properties), { maxWidth: 320 });
+      layer.bindTooltip(tooltipText(feature.properties), { className: "school-tip", direction: "top", sticky: feature.geometry.type !== "Point", offset: [0, -8] });
+    }
+
+    // ---------------------------------------------------------------
+    // Layer builders
+    // ---------------------------------------------------------------
+    function buildPoints(fc) {
+      return L.geoJSON(fc, {
+        pane: "points",
+        pointToLayer: (f, latlng) => {
+          const s = levelStyle(f.properties.sch_level);
+          const isOffice = f.properties.fac_type === "Administration";
+          return L.circleMarker(latlng, {
+            pane: "points",
+            radius: isOffice ? 6 : 8,
+            color: "#fff", weight: 2.5,
+            fillColor: s.color, fillOpacity: 1,
+            className: "school-point",
+          });
+        },
+        onEachFeature: (f, layer) => {
+          bindInfo(f, layer);
+          layer.on("mouseover", () => layer.setRadius(layer.options.radius + 2));
+          layer.on("mouseout", () => layer.setRadius(layer.options.radius - 2));
+        },
+      });
+    }
+
+    function buildFootprints(fc) {
+      const base = (f) => {
+        const s = levelStyle(f.properties.sch_level);
+        return { pane: "footprints", color: s.dark, weight: 1.5, fillColor: s.color, fillOpacity: 0.6 };
+      };
+      return L.geoJSON(fc, {
+        style: base,
+        onEachFeature: (f, layer) => {
+          bindInfo(f, layer);
+          layer.on("mouseover", () => layer.setStyle({ weight: 3, fillOpacity: 0.8 }));
+          layer.on("mouseout", () => layer.setStyle(base(f)));
+        },
+      });
+    }
+
+    function buildParcels(fc) {
+      const base = (f) => {
+        const s = levelStyle(f.properties.sch_level);
+        const adjacent = /^Adjacent/i.test(f.properties.feat_desc || "");
+        return {
+          pane: "parcels", color: s.dark, weight: 1.5, opacity: 0.85,
+          dashArray: adjacent ? "2 4" : "6 4",
+          fillColor: s.color, fillOpacity: adjacent ? 0.04 : 0.12,
+        };
+      };
+      return L.geoJSON(fc, {
+        style: base,
+        onEachFeature: (f, layer) => {
+          bindInfo(f, layer);
+          layer.on("mouseover", () => layer.setStyle({ weight: 2.5, fillOpacity: 0.22 }));
+          layer.on("mouseout", () => layer.setStyle(base(f)));
+        },
+      });
+    }
+
+    // ---------------------------------------------------------------
+    // Zoom-aware overlays.
+    // Each overlay is a group the layer control toggles; the GeoJSON inside
+    // is only attached while the zoom is in range. So a layer can be "on"
+    // in the control but hidden until you zoom to the right scale.
+    // ---------------------------------------------------------------
+    const groups = {
+      points: L.layerGroup(),
+      footprints: L.layerGroup(),
+      parcels: L.layerGroup(),
+    };
+    const content = {};
+    const visibleAt = {
+      points: (z) => z <= ZOOM.pointsMax,
+      footprints: (z) => z >= ZOOM.footprintsMin,
+      parcels: (z) => z >= ZOOM.parcelsMin,
+    };
+
+    function applyZoomRules() {
+      const z = map.getZoom();
+      for (const key of Object.keys(groups)) {
+        const layer = content[key];
+        if (!layer) continue;
+        const show = visibleAt[key](z);
+        const attached = groups[key].hasLayer(layer);
+        if (show && !attached) groups[key].addLayer(layer);
+        if (!show && attached) groups[key].removeLayer(layer);
+      }
+      const hint = document.getElementById("zoom-hint");
+      if (hint) {
+        hint.innerHTML = z <= ZOOM.pointsMax
+          ? "Zoom in to see <b>building footprints</b> and <b>campus parcels</b>."
+          : "Showing building footprints. Zoom out to see <b>school locations</b>.";
+      }
+    }
+    map.on("zoomend", applyZoomRules);
+
+    Object.values(groups).forEach((g) => g.addTo(map));
+
+    L.control.layers(
+      { "Streets": streets, "Aerial": aerial },
+      {
+        "School locations <span style='color:var(--muted)'>(zoomed out)</span>": groups.points,
+        "Building footprints <span style='color:var(--muted)'>(zoomed in)</span>": groups.footprints,
+        "Campus parcels <span style='color:var(--muted)'>(zoomed in)</span>": groups.parcels,
+      },
+      { position: "topright", collapsed: window.innerWidth < 600 }
+    ).addTo(map);
+
+    // ---------------------------------------------------------------
+    // Info / legend panel
+    // ---------------------------------------------------------------
+    const info = L.control({ position: "topleft" });
+    info.onAdd = () => {
+      const div = L.DomUtil.create("div", "info-panel");
+      const levelRows = Object.entries(LEVELS).map(([name, s]) =>
+        `<div class="legend-row"><span class="sw-dot" style="background:${s.color}"></span>${name}</div>`).join("");
+      div.innerHTML = `
+        <h1>Kildeer Countryside CCSD 96</h1>
+        <div class="sub">School facilities · Buffalo Grove &amp; Long Grove, IL</div>
+        <div class="legend-title">School level</div>
+        ${levelRows}
+        <div class="legend-group-zoomed">
+          <div class="legend-title">Zoomed in</div>
+          <div class="legend-row"><span class="sw-fill" style="background:${LEVELS.Elementary.color};opacity:.75;outline:1.5px solid ${LEVELS.Elementary.dark};outline-offset:-1.5px"></span>Building footprint</div>
+          <div class="legend-row"><span class="sw-parcel"></span>Campus parcel</div>
+        </div>
+        <div class="zoom-hint" id="zoom-hint"></div>
+        <div class="load-error" id="load-error"></div>`;
+      L.DomEvent.disableClickPropagation(div);
+      L.DomEvent.disableScrollPropagation(div);
+      return div;
+    };
+    info.addTo(map);
+
+    // ---------------------------------------------------------------
+    // Load data
+    // ---------------------------------------------------------------
+    const getJson = (url) => fetch(url).then((r) => {
+      if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+      return r.json();
+    });
+
+    Promise.all([getJson(DATA.points), getJson(DATA.footprints), getJson(DATA.parcels)])
+      .then(([pts, fps, pcls]) => {
+        content.points = buildPoints(pts);
+        content.footprints = buildFootprints(mergeSharedGeometries(fps));
+        content.parcels = buildParcels(mergeSharedGeometries(pcls));
+
+        const bounds = L.geoJSON(pcls).getBounds().extend(content.points.getBounds());
+        map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+        applyZoomRules();
+      })
+      .catch((err) => {
+        console.error(err);
+        const box = document.getElementById("load-error");
+        box.style.display = "block";
+        box.innerHTML = location.protocol === "file:"
+          ? "Couldn't load the data. Browsers block loading files when a page is opened straight from disk. Run a local server in this folder (e.g. <code>python -m http.server</code>) or view it on GitHub Pages."
+          : `Couldn't load the data: ${esc(err.message)}`;
+        applyZoomRules();
+      });
+  </script>
+</body>
+</html>
