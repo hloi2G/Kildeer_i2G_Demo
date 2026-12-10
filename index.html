@@ -7,6 +7,8 @@
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Draws routes with draggable stops; the routes themselves come from openrouteservice -->
+  <script src="https://cdn.jsdelivr.net/npm/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
 
   <style>
     /* One type system for the whole page: panel, layer menu, popups, tooltips,
@@ -171,6 +173,62 @@
       border: none; border-radius: 6px; box-shadow: 0 1px 6px rgba(0,0,0,.2); padding: 3px 8px;
     }
 
+    /* No focus box around shapes and markers when they're clicked */
+    .leaflet-container .leaflet-interactive:focus,
+    .leaflet-container .leaflet-marker-icon:focus { outline: none; }
+
+    /* ---------- Tools (directions, travel time) ---------- */
+    .tools { display: flex; gap: 6px; margin-top: 8px; }
+    .tool-btn {
+      display: inline-flex; align-items: center; gap: 6px; border: 1px solid #d5dae0; background: #fff;
+      border-radius: 7px; padding: 5px 10px; cursor: pointer; font-size: var(--fs-sm); font-weight: 550;
+    }
+    .tool-btn svg { width: 13px; height: 13px; fill: currentColor; }
+    .tool-btn:hover { background: var(--hover); }
+    .tool-btn.on { background: #eef4fb; border-color: #9dbbdc; color: var(--accent); }
+    .links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
+    .stop { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
+    .letter {
+      flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff;
+      font-size: 11px; font-weight: 700; display: grid; place-items: center;
+    }
+    .field { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid #d5dae0; border-radius: 7px; background: #fff; outline: none; }
+    .field:focus { border-color: #6f8fb3; box-shadow: 0 0 0 3px rgba(47,127,193,.15); }
+    select.field { padding: 5px 6px; flex: none; }
+    .icon-btn {
+      flex: none; width: 28px; height: 28px; border: 1px solid #d5dae0; background: #fff; border-radius: 7px;
+      cursor: pointer; display: grid; place-items: center; color: var(--muted); font-size: 16px; line-height: 1;
+    }
+    .icon-btn svg { width: 14px; height: 14px; fill: currentColor; }
+    .icon-btn:hover { background: var(--hover); color: var(--ink); }
+    .icon-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-row { display: flex; gap: 6px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+    .btn { border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 7px; padding: 6px 12px; cursor: pointer; font-weight: 600; }
+    .btn:hover { background: #265d93; }
+    .btn.ghost { background: #fff; color: var(--ink); border-color: #d5dae0; font-weight: 550; }
+    .btn.ghost:hover { background: var(--hover); }
+    .btn.ghost.on { background: #eef4fb; border-color: #9dbbdc; color: var(--accent); }
+    .status { margin-top: 8px; font-size: var(--fs-sm); color: var(--muted); }
+    .status:empty { display: none; }
+    .status.err { color: #a61b1b; }
+    .summary { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: #eef4fb; }
+    .summary b { font-size: var(--fs-title); font-weight: 650; }
+    .steps { margin: 8px 0 0; padding-left: 20px; }
+    .steps li { padding: 4px 0; border-bottom: 1px solid var(--line); }
+    .steps li:last-child { border-bottom: 0; }
+    .steps .s { font-size: var(--fs-sm); color: var(--muted); }
+    .band-sw { width: 16px; height: 12px; border-radius: 3px; flex: none; border: 1px solid rgba(0,0,0,.15); }
+    .wp {
+      width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; text-align: center;
+      font: 700 11px/18px var(--font); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4);
+    }
+    .origin { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+    .picking, .picking .leaflet-interactive { cursor: crosshair !important; }
+    .picking .leaflet-interactive { pointer-events: none !important; }
+    .leaflet-routing-container { display: none !important; }
+    #results li.grp { cursor: default; background: none; font-size: var(--fs-sm); color: var(--muted); font-weight: 650; padding: 8px 9px 2px; }
+    .pp-actions { margin-top: 8px; display: flex; gap: 14px; }
+
     @media (max-width: 640px) {
       #panel { max-height: 46vh; width: calc(100vw - 70px); }
       .p-head { padding: 10px 12px 8px; }
@@ -187,9 +245,13 @@
       <div class="sub">Schools, attendance and emergency response</div>
       <div class="search">
         <svg class="ico" viewBox="0 0 24 24"><path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>
-        <input id="search" type="text" placeholder="Search an address" autocomplete="off" spellcheck="false" />
+        <input id="search" type="text" placeholder="Search a school, facility or address" autocomplete="off" spellcheck="false" />
         <button class="clear" id="search-clear" title="Clear search">×</button>
         <ul id="results"></ul>
+      </div>
+      <div class="tools" id="tools">
+        <button class="tool-btn" data-tool="directions"><svg viewBox="0 0 24 24"><path d="M21.7 11.3l-9-9a1 1 0 0 0-1.4 0l-9 9a1 1 0 0 0 0 1.4l9 9a1 1 0 0 0 1.4 0l9-9a1 1 0 0 0 0-1.4zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5z"/></svg>Directions</button>
+        <button class="tool-btn" data-tool="isochrone"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.4 3.3 3.3-1.4 1.4L11 13.2V6h2z"/></svg>Travel time</button>
       </div>
     </div>
     <div id="p-body"></div>
@@ -225,6 +287,16 @@
       zonesMiddle: "data/KCSD96_zones_middle.geojson",
       lookup: "data/KCSD96_address_lookup.json",          // compact KCSD96_addresses_tagged, for search
     };
+
+    // openrouteservice, for directions and travel-time areas (same service as the
+    // statewide map). Anyone who opens this page can read this key.
+    const ORS_API_KEY = "eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6ImRhYWUzZDEzM2QyOTQyODlhNWQ4MmUzYTAyZTRhYWU0IiwiaCI6Im11cm11cjY0In0=";
+    const ORS = "https://api.heigit.org/openrouteservice";   // api.openrouteservice.org was retired in Sept 2026
+    const GEOCODER = "https://api.heigit.org/pelias/v1/search";
+    const GEOCODE_RECT = { min_lon: -88.6, min_lat: 41.6, max_lon: -87.4, max_lat: 42.6 }; // keeps lookups near the district
+    const PROFILES = [["driving-car", "Drive", "drive"], ["foot-walking", "Walk", "walk"], ["cycling-regular", "Bike", "bike"]];
+    const BAND_COLORS = ["#1a9850", "#91cf60", "#d9ef8b", "#fee08b", "#fc8d59", "#d73027", "#a50026", "#7f0026", "#5c0026", "#3d0019"];
+    const MAX_STOPS = 8;
 
     const ZOOM = {
       pointsMax: 14,     // school points at zoom <= 14
@@ -333,7 +405,7 @@
     });
 
     // Draw order, bottom to top.
-    [["zones", 405], ["boundary", 408], ["parcels", 410], ["footprints", 420], ["links", 425], ["points", 430], ["labels", 435], ["responders", 440], ["pin", 450]]
+    [["iso", 403], ["zones", 405], ["boundary", 408], ["parcels", 410], ["footprints", 420], ["links", 425], ["route", 427], ["points", 430], ["labels", 435], ["responders", 440], ["pin", 450]]
       .forEach(([name, z]) => (map.createPane(name).style.zIndex = z));
     map.getPane("labels").style.pointerEvents = "none";
 
@@ -353,6 +425,10 @@
       selLayer: L.layerGroup().addTo(map),   // address pin + lines
       respLayer: L.layerGroup().addTo(map),  // responders shown on request
       shown: new Map(),     // responder index -> marker
+      focusLayer: L.layerGroup().addTo(map), // a facility picked from search
+      tool: null,           // "directions" | "isochrone" | null
+      selView: null,        // map view to return to when leaving a school/address
+      toolView: null,       // map view to return to when closing a tool
       lookup: null,
       content: {},
     };
@@ -529,6 +605,9 @@
       };
     }
 
+    // Provider name only: drops parentheticals, dates and "queried/accessed/exported" notes.
+    const cleanSource = (s) => String(s || "").replace(/\s*\([^)]*\)/g, "").replace(/,?\s*(queried|accessed|exported)\b.*$/i, "").trim();
+
     function respIcon(kind, temp) {
       return L.divIcon({ className: "", html: `<div class="resp ${kind}${temp ? " temp" : ""}">${svg(RESP[kind].icon)}</div>`, iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -12] });
     }
@@ -552,11 +631,15 @@
         if (has(p.phone)) rows.push(["Phone", esc(p.phone)]);
         if (has(p.url)) rows.push(["Website", `<a href="${esc(p.url)}" target="_blank" rel="noopener">Agency website</a>`]);
       }
-      const note = [p.status, p.notes].filter(has).map(esc).join("<br>");
+      if (r.kind !== "hospital" && has(p.status)) rows.push(["Status", esc(p.status)]);
+      const note = /patrol base|headquarters/i.test(p.feature_kind || "")
+        ? "Deputies respond from patrol, so the distance to this building isn't a response distance." : "";
+      const sel = S.selected?.type === "school" ? S.schools[S.selected.id] : null;
+      const action = sel ? `<div class="pp-actions"><button class="link-btn" data-route="${r.i}">Route to ${esc(sel.p.sch_name)}</button></div>` : "";
       return `<div class="pp-name">${esc(title)}</div><div class="muted">${esc(sub)}</div>
         <table class="pp-table">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>
-        ${note ? `<div class="pp-note">${note}</div>` : ""}
-        <div class="pp-foot">Source: ${esc(p.source || "")}${has(p.source_date) ? ` (${esc(p.source_date)})` : ""}</div>`;
+        ${note ? `<div class="pp-note">${note}</div>` : ""}${action}
+        ${has(p.source) ? `<div class="pp-foot">Source: ${esc(cleanSource(p.source))}</div>` : ""}`;
     }
 
     function buildResponders(stations, hospitals) {
@@ -627,10 +710,16 @@
       S.content.parcels?.setStyle(parcelStyle);
     }
 
-    function clearSelection(render = true) {
+    const saveView = () => ({ center: map.getCenter(), zoom: map.getZoom() });
+    const restoreView = (v) => v && map.flyTo(v.center, v.zoom, { duration: 0.6 });
+
+    // restore = true when the user leaves the view (Back, Esc): zoom back to where they were.
+    function clearSelection(render = true, restore = false) {
       if (S.selected?.type === "address") clearSearch();
       S.selected = null;
+      if (restore) { restoreView(S.selView); S.selView = null; }
       S.selLayer.clearLayers();
+      S.focusLayer.clearLayers();
       hideResponders();
       restyleSchools();
       restyleZones();
@@ -639,6 +728,8 @@
 
     function selectSchool(id) {
       if (!S.schools[id]) return;
+      if (S.tool) return toolUsePlace({ latlng: S.schools[id].latlng, label: S.schools[id].p.sch_name });
+      if (!S.selected && !S.selView) S.selView = saveView();
       clearSelection(false);
       S.selected = { type: "school", id };
       restyleSchools();
@@ -667,6 +758,8 @@
     }
 
     function selectAddress(row) {
+      if (S.tool) return toolUsePlace({ latlng: L.latLng(row.lat, row.lon), label: `${row.a}, ${row.c}` });
+      if (!S.selected && !S.selView) S.selView = saveView();
       clearSelection(false);
       S.selected = { type: "address", row };
       drawAddress();
@@ -709,7 +802,7 @@
         ${boundariesHtml()}
         <div class="section-title">Schools</div>
         <div class="legend-grid">${levels}</div>
-        <div class="hint">Click a school for its details and emergency coverage, or search an address to see its assigned schools.</div>
+        <div class="hint">Click a school for its details and emergency coverage. Search an address to see its assigned schools.</div>
         ${S.loadError ? `<div class="load-error">${S.loadError}</div>` : ""}`;
     }
 
@@ -762,6 +855,8 @@
         <div class="d-meta">${meta}</div>
         <div class="d-meta">${esc(p.address)}, ${esc(p.city)}</div>
         ${shared}
+        <div class="links"><button class="link-btn" data-action="dir-to">Directions to here</button>
+          <button class="link-btn" data-action="iso-here">Travel-time area</button></div>
         <div class="section-title">Attendance</div>
         ${att}
         <div class="section-title">Emergency response
@@ -785,6 +880,8 @@
         <div class="d-top"><button class="link-btn" data-action="back">← All schools</button></div>
         <div class="d-title">${esc(row.a)}</div>
         <div class="d-meta">${esc(row.c)}, IL ${esc(row.z)}</div>
+        <div class="links"><button class="link-btn" data-action="dir-from">Directions from here</button>
+          <button class="link-btn" data-action="iso-here">Travel-time area</button></div>
         <div class="section-title">Assigned schools</div>
         <div class="assign">
           ${line("PK–K", ec?.p.sch_id, S.lookup.prek_k)}
@@ -799,15 +896,17 @@
 
     function renderPanel(keepScroll = false) {
       const top = body.scrollTop, sel = S.selected;
-      body.innerHTML = !sel ? homeHtml() : sel.type === "school" ? schoolHtml(sel.id) : addressHtml(sel.row);
+      body.innerHTML = S.tool === "directions" ? directionsHtml() : S.tool === "isochrone" ? isoHtml()
+        : !sel ? homeHtml() : sel.type === "school" ? schoolHtml(sel.id) : addressHtml(sel.row);
       body.scrollTop = keepScroll ? top : 0;
     }
 
     body.addEventListener("click", (e) => {
-      const t = e.target.closest("[data-mode],[data-school],[data-action],[data-resp],[data-zone]");
+      const t = e.target.closest("[data-mode],[data-school],[data-action],[data-resp],[data-zone],[data-pick],[data-del],[data-profile]");
       if (!t) return;
       e.preventDefault();
       const d = t.dataset, id = S.selected?.id;
+      if (S.tool) return toolClick(d);
       if (d.mode) return setZoneMode(d.mode);
       if (d.school) return selectSchool(d.school);
       if (d.zone) {
@@ -819,12 +918,23 @@
         const r = allFor(id).find((x) => x.i === Number(d.resp));
         return r && showResponders([r], r.i);
       }
-      if (d.action === "back") return clearSelection();
+      if (d.action === "back") return clearSelection(true, true);
+      const here = selectedPlace();
+      if (d.action === "dir-to") return openDirections({ to: here });
+      if (d.action === "dir-from") return openDirections({ from: here });
+      if (d.action === "iso-here") { openTool("isochrone"); return dropIso(here.latlng, here.label); }
       if (d.action === "campus") return zoomToCampus(id);
       if (d.action === "resp-all") return showResponders(allFor(id));
       if (d.action === "resp-hide") { hideResponders(); renderPanel(true); return zoomToCampus(id); }
     });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.selected && document.activeElement !== input) clearSelection(); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      const a = document.activeElement;
+      if (a && (a === input || a.matches("#panel input, #panel select"))) { if (a !== input) a.blur(); return; }
+      if (D.pick != null || I.armed) { D.pick = null; I.armed = false; updatePicking(); return renderPanel(true); }
+      if (S.tool) return closeTool();
+      if (S.selected) clearSelection(true, true);
+    });
 
     // ---------------------------------------------------------------
     // Address search
@@ -841,15 +951,32 @@
       return lookupPromise;
     }
 
+    // One box searches schools, fire/police/hospitals and district addresses.
+    const GROUPS = [["school", "Schools"], ["station", "Fire and police"], ["hospital", "Hospitals"], ["addr", "Addresses"]];
     function search(q) {
       const toks = q.toLowerCase().replace(/[.,#]/g, " ").split(/\s+/).filter(Boolean);
-      if (!toks.length || !S.lookup) return [];
+      if (!toks.length) return [];
+      const match = (s) => toks.every((t) => s.toLowerCase().includes(t));
       const out = [];
-      for (const it of S.lookup.items) {
-        if (toks.every((t) => it.key.includes(t))) { out.push(it); if (out.length > 400) break; }
+      for (const s of Object.values(S.schools)) {
+        if (match(`${s.p.sch_name} ${s.p.address} ${s.p.city}`)) out.push({ type: "school", id: s.p.sch_id, name: s.p.sch_name, where: levelStyle(s.p.sch_level).label });
       }
-      const q0 = toks.join(" ");
-      return out.sort((x, y) => (y.key.startsWith(q0) - x.key.startsWith(q0)) || (parseInt(x.a) - parseInt(y.a)) || x.a.localeCompare(y.a)).slice(0, 8);
+      for (const r of S.responders) {
+        const name = r.p.station_name || r.p.name;
+        if (match(`${name} ${r.p.agency || ""} ${r.p.city}`)) out.push({ type: r.kind === "hospital" ? "hospital" : "station", r, name, where: r.p.city });
+      }
+      const top = (type, n) => out.filter((h) => h.type === type).slice(0, n);
+      const res = [...top("school", 4), ...top("station", 4), ...top("hospital", 4)];
+      if (S.lookup) {
+        const addrs = [];
+        for (const it of S.lookup.items) {
+          if (toks.every((t) => it.key.includes(t))) { addrs.push(it); if (addrs.length > 400) break; }
+        }
+        const q0 = toks.join(" ");
+        addrs.sort((x, y) => (y.key.startsWith(q0) - x.key.startsWith(q0)) || (parseInt(x.a) - parseInt(y.a)) || x.a.localeCompare(y.a));
+        res.push(...addrs.slice(0, 6).map((it) => ({ type: "addr", it, name: it.a, where: `${it.c} ${it.z}` })));
+      }
+      return res;
     }
 
     function showResults() {
@@ -862,9 +989,12 @@
         return;
       }
       hits = search(q); active = hits.length ? 0 : -1;
-      list.innerHTML = hits.length
-        ? hits.map((h, i) => `<li data-i="${i}" class="${i === active ? "active" : ""}"><span>${esc(h.a)}</span><span class="where">${esc(h.c)} ${esc(h.z)}</span></li>`).join("")
-        : `<li class="empty">No district address matches “${esc(q)}”.</li>`;
+      let html = "", last = null;
+      hits.forEach((h, i) => {
+        if (h.type !== last) { html += `<li class="grp">${GROUPS.find((g) => g[0] === h.type)[1]}</li>`; last = h.type; }
+        html += `<li data-i="${i}" class="${i === active ? "active" : ""}"><span>${esc(h.name)}</span><span class="where">${esc(h.where)}</span></li>`;
+      });
+      list.innerHTML = hits.length ? html : `<li class="empty">No matches for “${esc(q)}”.</li>`;
       list.style.display = "block";
     }
 
@@ -873,10 +1003,23 @@
     function choose(i) {
       const h = hits[i];
       if (!h) return;
-      input.value = h.a;
       list.style.display = "none";
       input.blur();
-      selectAddress(h);
+      if (h.type === "addr") { input.value = h.it.a; return selectAddress(h.it); }
+      clearSearch();
+      if (h.type === "school") return selectSchool(h.id);
+      if (S.tool) return toolUsePlace({ latlng: h.r.latlng, label: h.name });
+      focusResponder(h.r);
+    }
+
+    // A facility picked from search: drop its marker and open its details.
+    function focusResponder(r) {
+      S.focusLayer.clearLayers();
+      const m = L.marker(r.latlng, { pane: "responders", icon: respIcon(r.kind, r.temp), zIndexOffset: 1000 })
+        .on("click", function () { this.unbindPopup().bindPopup(responderPopup(r), popupOpts()).openPopup(); })
+        .addTo(S.focusLayer);
+      map.flyTo(r.latlng, Math.max(map.getZoom(), 15), { duration: 0.8 });
+      map.once("moveend", () => m.fire("click"));
     }
 
     input.addEventListener("focus", () => { loadLookup().catch(() => {}); if (input.value.trim()) showResults(); });
@@ -886,14 +1029,407 @@
         e.preventDefault();
         if (!hits.length) return;
         active = (active + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length;
-        [...list.children].forEach((li, i) => li.classList.toggle("active", i === active));
-        list.children[active]?.scrollIntoView({ block: "nearest" });
+        list.querySelectorAll("li[data-i]").forEach((li) => li.classList.toggle("active", Number(li.dataset.i) === active));
+        list.querySelector(`li[data-i="${active}"]`)?.scrollIntoView({ block: "nearest" });
       } else if (e.key === "Enter") { e.preventDefault(); choose(Math.max(active, 0)); }
       else if (e.key === "Escape") { list.style.display = "none"; input.blur(); }
     });
     list.addEventListener("mousedown", (e) => { const li = e.target.closest("li[data-i]"); if (li) { e.preventDefault(); choose(Number(li.dataset.i)); } });
     input.addEventListener("blur", () => setTimeout(() => (list.style.display = "none"), 100));
-    clearBtn.addEventListener("click", () => { if (S.selected?.type === "address") clearSelection(); clearSearch(); input.focus(); });
+    clearBtn.addEventListener("click", () => { if (S.selected?.type === "address") clearSelection(true, true); clearSearch(); input.focus(); });
+
+    // ---------------------------------------------------------------
+    // Tools: directions and travel-time areas (openrouteservice)
+    // ---------------------------------------------------------------
+    const PIN_ICON = "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 3h-2.1A7 7 0 0 0 13 5.1V3h-2v2.1A7 7 0 0 0 5.1 11H3v2h2.1a7 7 0 0 0 5.9 5.9V21h2v-2.1a7 7 0 0 0 5.9-5.9H21z";
+    const MI_M = 1609.344;
+    const blankStop = () => ({ latlng: null, label: "" });
+    const letter = (i) => String.fromCharCode(65 + i);
+    const fmtDist = (m) => (m >= 160.9 ? `${(m / MI_M).toFixed(m / MI_M < 10 ? 1 : 0)} mi` : `${Math.round(m * 3.28084)} ft`);
+    const fmtTime = (s) => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr ${m % 60} min`; };
+    const fmtLatLng = (ll) => `${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`;
+    const parseLatLng = (t) => {
+      const m = String(t || "").match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+      return m && Math.abs(+m[1]) <= 90 && Math.abs(+m[2]) <= 180 ? L.latLng(+m[1], +m[2]) : null;
+    };
+    const profileName = (id, i = 1) => PROFILES.find((p) => p[0] === id)[i];
+
+    const D = { stops: [blankStop(), blankStop()], profile: "driving-car", pick: null, status: "", err: false, result: null, control: null };
+    const I = { profile: "driving-car", type: "time", ranges: "5, 10, 15", armed: false, at: null, label: "", bands: [], status: "", err: false };
+    const isoLayer = L.featureGroup().addTo(map);
+
+    // The school or address currently open in the panel, as a place.
+    function selectedPlace() {
+      const sel = S.selected;
+      if (sel?.type === "school") return { latlng: S.schools[sel.id].latlng, label: S.schools[sel.id].p.sch_name };
+      if (sel?.type === "address") return { latlng: L.latLng(sel.row.lat, sel.row.lon), label: `${sel.row.a}, ${sel.row.c}` };
+      return null;
+    }
+
+    // Name a clicked spot after a nearby school if there is one.
+    function nearbyLabel(ll) {
+      const s = Object.values(S.schools).find((x) => miles(ll, x.latlng) < 0.06);
+      return s ? s.p.sch_name : fmtLatLng(ll);
+    }
+
+    function updatePicking() {
+      map.getContainer().classList.toggle("picking", D.pick != null || I.armed);
+    }
+
+    function setStatus(T, msg, err = false) {
+      T.status = msg || ""; T.err = !!err;
+      const el = document.getElementById("tool-status");
+      if (el) { el.textContent = T.status; el.classList.toggle("err", T.err); }
+    }
+
+    function updateToolButtons() {
+      document.querySelectorAll("#tools [data-tool]").forEach((b) => b.classList.toggle("on", b.dataset.tool === S.tool));
+    }
+
+    function openTool(name) {
+      if (S.tool === name) return;
+      if (S.tool) clearToolDrawings();
+      else S.toolView = saveView();
+      S.tool = name;
+      updateToolButtons();
+      renderPanel();
+    }
+
+    function clearToolDrawings() {
+      if (D.control) D.control.setWaypoints([]);
+      D.result = null; D.pick = null; setStatus(D, "");
+      isoLayer.clearLayers(); I.bands = []; I.at = null; I.armed = false; setStatus(I, "");
+      updatePicking();
+    }
+
+    function closeTool() {
+      clearToolDrawings();
+      D.stops = [blankStop(), blankStop()];
+      S.tool = null;
+      restoreView(S.toolView); S.toolView = null;
+      updateToolButtons();
+      renderPanel();
+    }
+
+    // A school/address/facility chosen while a tool is open feeds the tool.
+    function toolUsePlace(place) {
+      if (S.tool === "isochrone") return dropIso(place.latlng, place.label);
+      let i = D.stops.findIndex((s) => !s.latlng);
+      if (i < 0) i = D.stops.length - 1;
+      D.stops[i] = { ...place };
+      renderPanel(true);
+      if (D.stops.every((s) => s.latlng)) route();
+    }
+
+    function openDirections({ from = null, to = null, go = false } = {}) {
+      openTool("directions");
+      D.stops = [from ? { ...from } : blankStop(), to ? { ...to } : blankStop()];
+      D.result = null; setStatus(D, "");
+      renderPanel();
+      if (go && from && to) route();
+      else body.querySelector(`.field[data-stop="${from ? 1 : 0}"]`)?.focus();
+    }
+
+    // --- Directions -------------------------------------------------
+    // Leaflet Routing Machine draws the route; this router asks openrouteservice for it.
+    const orsRouter = {
+      options: { profile: "driving-car" },
+      route(waypoints, callback, context) {
+        fetch(`${ORS}/v2/directions/${this.options.profile}/geojson`, {
+          method: "POST",
+          headers: { Authorization: ORS_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ coordinates: waypoints.map((w) => [w.latLng.lng, w.latLng.lat]), instructions: true, units: "m" }),
+        })
+          .then((r) => r.json().then((j) => ({ ok: r.ok, j })).catch(() => ({ ok: false, j: null })))
+          .then(({ ok, j }) => {
+            if (!ok || !j?.features?.length) {
+              const e = j && j.error;
+              return callback.call(context, { status: -1, message: String((e && (e.message || e)) || "No route found between those points.") });
+            }
+            callback.call(context, null, [toRoute(j.features[0], waypoints)]);
+          })
+          .catch((err) => callback.call(context, { status: -1, message: err?.message || "The routing request failed." }));
+      },
+    };
+
+    function toRoute(feature, waypoints) {
+      const line = feature.geometry.coordinates.map((c) => L.latLng(c[1], c[0]));
+      const props = feature.properties || {}, instructions = [];
+      (props.segments || []).forEach((seg) => (seg.steps || []).forEach((st) => instructions.push({
+        distance: st.distance || 0, time: st.duration || 0, text: st.instruction || "", index: st.way_points?.[0] || 0,
+      })));
+      const idx = props.way_points?.length ? props.way_points : [0, line.length - 1];
+      return {
+        name: "", coordinates: line, instructions,
+        summary: { totalDistance: props.summary?.distance || 0, totalTime: props.summary?.duration || 0 },
+        inputWaypoints: waypoints,
+        waypoints: idx.map((i) => ({ latLng: line[Math.min(i, line.length - 1)] })),
+        waypointIndices: idx,
+      };
+    }
+
+    function routing() {
+      if (D.control) return D.control;
+      if (!L.Routing?.control) { setStatus(D, "The routing library didn't load. Check your connection and reload.", true); return null; }
+      D.control = L.Routing.control({
+        router: orsRouter, waypoints: [], show: false, addWaypoints: false, routeWhileDragging: false, fitSelectedRoutes: false,
+        lineOptions: {
+          addWaypoints: false,
+          styles: [{ pane: "route", color: "#ffffff", opacity: 0.9, weight: 9 }, { pane: "route", color: "#2F6FAE", opacity: 0.95, weight: 5 }],
+        },
+        createMarker: (i, wp) => L.marker(wp.latLng, {
+          draggable: true, pane: "pin",
+          icon: L.divIcon({ className: "", html: `<div class="wp">${letter(i)}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }),
+        }),
+      }).addTo(map);
+      D.control.on("routesfound", (e) => {
+        const r = e.routes?.[0];
+        if (!r) return;
+        D.result = { dist: r.summary.totalDistance, time: r.summary.totalTime, steps: r.instructions };
+        setStatus(D, "");
+        if (S.tool === "directions") renderPanel(true);
+        fitWithPanel(L.latLngBounds(r.coordinates), 17);
+      });
+      D.control.on("routingerror", (e) => {
+        D.result = null;
+        if (S.tool === "directions") renderPanel(true);
+        setStatus(D, e.error?.message || "Couldn't find a route.", true);
+      });
+      // Dragging a stop marker updates that stop.
+      D.control.on("waypointschanged", (e) => {
+        let changed = false;
+        (e.waypoints || []).forEach((w, i) => {
+          if (!w.latLng || !D.stops[i] || (D.stops[i].latlng && D.stops[i].latlng.equals(w.latLng))) return;
+          D.stops[i] = { latlng: w.latLng, label: nearbyLabel(w.latLng) }; changed = true;
+        });
+        if (changed && S.tool === "directions") renderPanel(true);
+      });
+      return D.control;
+    }
+
+    function route() {
+      if (D.stops.some((s) => !s.latlng)) return setStatus(D, "Set a start and a destination.", true);
+      const rc = routing();
+      if (!rc) return;
+      orsRouter.options.profile = D.profile;
+      setStatus(D, "Finding a route…");
+      const cur = rc.getWaypoints().map((w) => w.latLng);
+      const same = cur.length === D.stops.length && cur.every((ll, i) => ll && ll.equals(D.stops[i].latlng));
+      if (same) rc.route();                              // e.g. only the travel mode changed
+      else rc.setWaypoints(D.stops.map((s) => s.latlng)); // setting new stops routes by itself
+    }
+
+    function geocode(text) {
+      const q = new URLSearchParams({
+        api_key: ORS_API_KEY, text, size: "1",
+        "boundary.rect.min_lon": GEOCODE_RECT.min_lon, "boundary.rect.min_lat": GEOCODE_RECT.min_lat,
+        "boundary.rect.max_lon": GEOCODE_RECT.max_lon, "boundary.rect.max_lat": GEOCODE_RECT.max_lat,
+      });
+      return fetch(`${GEOCODER}?${q}`).then((r) => r.json()).then((j) => {
+        const f = j?.features?.[0];
+        return f?.geometry ? { latlng: L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]), label: f.properties?.label || text } : null;
+      }).catch(() => null);
+    }
+
+    // Typed text -> place: coordinates, a school, a facility, a district address, then the geocoder.
+    async function resolvePlace(text) {
+      const t = text.trim(), lc = t.toLowerCase();
+      const ll = parseLatLng(t);
+      if (ll) return { latlng: ll, label: fmtLatLng(ll) };
+      if (lc.length >= 3) {
+        const s = Object.values(S.schools).find((x) => x.p.sch_name.toLowerCase().includes(lc));
+        if (s) return { latlng: s.latlng, label: s.p.sch_name };
+        const r = S.responders.find((x) => (x.p.station_name || x.p.name).toLowerCase().includes(lc));
+        if (r) return { latlng: r.latlng, label: r.p.station_name || r.p.name };
+      }
+      try { await loadLookup(); } catch (e) { /* fall through to the geocoder */ }
+      const a = S.lookup?.items.find((x) => x.a.toLowerCase() === lc || x.key.startsWith(lc));
+      if (a) return { latlng: L.latLng(a.lat, a.lon), label: `${a.a}, ${a.c}` };
+      return geocode(t);
+    }
+
+    async function submitDirections() {
+      for (let i = 0; i < D.stops.length; i++) {
+        const text = body.querySelector(`.field[data-stop="${i}"]`)?.value.trim() || "";
+        if (!text) { D.stops[i] = blankStop(); continue; }
+        if (D.stops[i].latlng && D.stops[i].label === text) continue;
+        setStatus(D, `Looking up “${text}”…`);
+        const hit = await resolvePlace(text);
+        if (!hit) return setStatus(D, `Couldn't find “${text}”. Try a fuller address, or pick the spot on the map.`, true);
+        D.stops[i] = hit;
+      }
+      renderPanel(true);
+      route();
+    }
+
+    function directionsHtml() {
+      const n = D.stops.length;
+      const rows = D.stops.map((s, i) => `
+        <div class="stop"><span class="letter">${letter(i)}</span>
+          <input class="field" data-stop="${i}" value="${esc(s.label)}" autocomplete="off"
+            placeholder="${i === 0 ? "Start" : i === n - 1 ? "Destination" : "Stop"}: address, school or place" />
+          <button class="icon-btn${D.pick === i ? " on" : ""}" data-pick="${i}" title="Pick on the map">${svg(PIN_ICON)}</button>
+          ${n > 2 ? `<button class="icon-btn" data-del="${i}" title="Remove stop">×</button>` : ""}
+        </div>`).join("");
+      const prof = PROFILES.map(([id, t]) => `<button data-profile="${id}" class="${D.profile === id ? "on" : ""}">${t}</button>`).join("");
+      const r = D.result;
+      return `
+        <div class="d-top"><button class="link-btn" data-action="tool-close">← Back</button>
+          <button class="link-btn" data-action="dir-clear">Clear</button></div>
+        <div class="d-title">Directions</div>
+        ${rows}
+        ${n < MAX_STOPS ? `<button class="link-btn" data-action="dir-add">+ Add stop</button>` : ""}
+        <div class="btn-row"><span class="seg">${prof}</span><button class="btn" data-action="dir-go">Get directions</button></div>
+        <div class="status${D.err ? " err" : ""}" id="tool-status">${esc(D.status)}</div>
+        ${r ? `<div class="summary"><b>${fmtTime(r.time)}</b> · ${fmtDist(r.dist)}
+            <div class="note" style="margin-top:2px">${profileName(D.profile)} route. Drag a lettered marker to adjust it.</div></div>
+          <ol class="steps">${r.steps.map((st) => `<li>${esc(st.text)}<div class="s">${fmtDist(st.distance)}</div></li>`).join("")}</ol>` : ""}
+        <div class="note">Type an address, a school or a facility, or pick a spot on the map. Clicking a school or searching also fills the next empty stop. Routes from openrouteservice.</div>`;
+    }
+
+    // --- Travel-time areas (isochrones) ------------------------------
+    function isoRanges() {
+      const vals = [...new Set(I.ranges.split(",").map((v) => parseFloat(v)).filter((v) => v > 0))].sort((a, b) => a - b).slice(0, 10);
+      return vals.map((v) => (I.type === "time" ? Math.round(v * 60) : Math.round(v * MI_M)));
+    }
+    const bandLabel = (v) => (I.type === "time" ? `${Math.round(v / 60)} min` : `${(v / MI_M).toFixed(v / MI_M < 10 ? 1 : 0)} mi`);
+
+    function dropIso(latlng, label) {
+      I.armed = false; updatePicking();
+      const range = isoRanges();
+      I.at = latlng; I.label = label || nearbyLabel(latlng);
+      if (!range.length) { renderPanel(true); return setStatus(I, "Enter one or more numbers, separated by commas.", true); }
+      isoLayer.clearLayers(); I.bands = [];
+      L.marker(latlng, { pane: "pin", interactive: false, icon: L.divIcon({ className: "", html: `<div class="origin"></div>`, iconSize: [14, 14], iconAnchor: [7, 7] }) }).addTo(isoLayer);
+      setStatus(I, "Building travel-time areas…");
+      renderPanel(true);
+      const at = latlng;
+      fetch(`${ORS}/v2/isochrones/${I.profile}`, {
+        method: "POST",
+        headers: { Authorization: ORS_API_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ locations: [[latlng.lng, latlng.lat]], range_type: I.type, range, attributes: ["total_pop"], location_type: "start" }),
+      })
+        .then((r) => r.json().then((j) => ({ ok: r.ok, j })).catch(() => ({ ok: false, j: null })))
+        .then(({ ok, j }) => {
+          if (I.at !== at) return; // a newer request replaced this one
+          if (!ok || !j?.features?.length) {
+            const e = j && j.error;
+            return setStatus(I, String((e && (e.message || e)) || "Couldn't build travel-time areas here."), true);
+          }
+          drawIso(j.features);
+          setStatus(I, "");
+          renderPanel(true);
+        })
+        .catch((err) => setStatus(I, err?.message || "The travel-time request failed.", true));
+    }
+
+    function drawIso(features) {
+      const values = [...new Set(features.map((f) => f.properties.value))].sort((a, b) => a - b);
+      const verb = profileName(I.profile, 2);
+      [...features].sort((a, b) => b.properties.value - a.properties.value).forEach((f) => {
+        const v = f.properties.value, color = BAND_COLORS[Math.min(values.indexOf(v), BAND_COLORS.length - 1)];
+        const pop = f.properties.total_pop;
+        L.geoJSON(f, { pane: "iso", style: { color, weight: 1.5, opacity: 0.9, fillColor: color, fillOpacity: 0.22 } })
+          .bindPopup(`<div class="pp-name">${bandLabel(v)} ${verb}</div>${pop != null ? `<div class="muted">About ${fmt(Math.round(pop))} people live in this area</div>` : ""}`)
+          .addTo(isoLayer);
+      });
+      I.bands = features.map((f) => ({ v: f.properties.value, pop: f.properties.total_pop, color: BAND_COLORS[Math.min(values.indexOf(f.properties.value), BAND_COLORS.length - 1)] }))
+        .sort((a, b) => a.v - b.v);
+      fitWithPanel(isoLayer.getBounds(), 16);
+    }
+
+    function isoHtml() {
+      const prof = PROFILES.map(([id, t]) => `<button data-profile="${id}" class="${I.profile === id ? "on" : ""}">${t}</button>`).join("");
+      const here = selectedPlace();
+      const bands = I.bands.map((b) => `<div class="row-static"><span class="band-sw" style="background:${b.color}"></span>
+        <span class="main">${bandLabel(b.v)} ${profileName(I.profile, 2)}</span>
+        <span class="muted" style="margin-left:auto">${b.pop != null ? `${fmt(Math.round(b.pop))} people` : ""}</span></div>`).join("");
+      return `
+        <div class="d-top"><button class="link-btn" data-action="tool-close">← Back</button>
+          <button class="link-btn" data-action="iso-clear">Clear</button></div>
+        <div class="d-title">Travel time</div>
+        <div class="d-meta">How far you can get from a point.</div>
+        <div class="btn-row"><span class="seg">${prof}</span></div>
+        <div class="stop">
+          <select class="field" id="iso-type"><option value="time"${I.type === "time" ? " selected" : ""}>Minutes</option>
+            <option value="distance"${I.type === "distance" ? " selected" : ""}>Miles</option></select>
+          <input class="field" id="iso-ranges" value="${esc(I.ranges)}" placeholder="For example 5, 10, 15" />
+        </div>
+        <div class="btn-row">
+          <button class="btn ghost${I.armed ? " on" : ""}" data-action="iso-arm">${I.armed ? "Click the map…" : "Pick a spot on the map"}</button>
+          ${here ? `<button class="btn ghost" data-action="iso-here">From ${esc(shortName(here.label))}</button>` : ""}
+        </div>
+        <div class="status${I.err ? " err" : ""}" id="tool-status">${esc(I.status)}</div>
+        ${I.at ? `<div class="section-title">From ${esc(I.label)}</div>${bands}` : ""}
+        <div class="note">Clicking a school or searching also places the starting point. Areas and population estimates from openrouteservice.</div>`;
+    }
+
+    // --- Tool interactions -------------------------------------------
+    function toolClick(d) {
+      if (d.action === "tool-close") return closeTool();
+      if (S.tool === "directions") {
+        if (d.pick != null) { const i = +d.pick; D.pick = D.pick === i ? null : i; updatePicking(); setStatus(D, D.pick != null ? `Click the map to set stop ${letter(i)}.` : ""); return renderPanel(true); }
+        if (d.del != null) { D.stops.splice(+d.del, 1); D.result = null; D.control?.setWaypoints([]); return renderPanel(true); }
+        if (d.profile) { D.profile = d.profile; renderPanel(true); return D.stops.every((s) => s.latlng) && route(); }
+        if (d.action === "dir-add") { D.stops.push(blankStop()); return renderPanel(true); }
+        if (d.action === "dir-go") return submitDirections();
+        if (d.action === "dir-clear") { clearToolDrawings(); D.stops = [blankStop(), blankStop()]; return renderPanel(); }
+      } else {
+        if (d.profile) { I.profile = d.profile; renderPanel(true); return I.at && dropIso(I.at, I.label); }
+        if (d.action === "iso-arm") { I.armed = !I.armed; updatePicking(); return renderPanel(true); }
+        if (d.action === "iso-here") { const h = selectedPlace(); return h && dropIso(h.latlng, h.label); }
+        if (d.action === "iso-clear") { isoLayer.clearLayers(); I.bands = []; I.at = null; setStatus(I, ""); return renderPanel(true); }
+      }
+    }
+
+    body.addEventListener("input", (e) => {
+      const f = e.target.closest(".field[data-stop]");
+      if (f) { const s = D.stops[+f.dataset.stop]; if (s && s.label !== f.value.trim()) { s.label = f.value; s.latlng = null; } }
+      if (e.target.id === "iso-ranges") I.ranges = e.target.value;
+    });
+    body.addEventListener("change", (e) => {
+      if (e.target.id === "iso-type") {
+        I.type = e.target.value; I.ranges = I.type === "time" ? "5, 10, 15" : "1, 3, 5";
+        renderPanel(true);
+        if (I.at) dropIso(I.at, I.label);
+      }
+    });
+    body.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      if (e.target.closest(".field[data-stop]")) { e.preventDefault(); submitDirections(); }
+      if (e.target.id === "iso-ranges") { e.preventDefault(); if (I.at) dropIso(I.at, I.label); else { I.armed = true; updatePicking(); renderPanel(true); } }
+    });
+
+    // Map clicks feed whichever tool is waiting for a point.
+    map.on("click", (e) => {
+      if (D.pick != null) {
+        const i = D.pick;
+        D.stops[i] = { latlng: e.latlng, label: nearbyLabel(e.latlng) };
+        D.pick = null; updatePicking(); setStatus(D, "");
+        renderPanel(true);
+        if (D.stops.every((s) => s.latlng)) route();
+      } else if (I.armed) {
+        dropIso(e.latlng);
+      }
+    });
+
+    document.getElementById("tools").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-tool]");
+      if (!b) return;
+      if (S.tool === b.dataset.tool) return closeTool();
+      if (b.dataset.tool === "directions") openDirections({ to: selectedPlace() });
+      else { openTool("isochrone"); const h = selectedPlace(); if (h) dropIso(h.latlng, h.label); }
+    });
+
+    // "Route to <school>" inside a facility popup.
+    map.on("popupopen", (e) => {
+      e.popup.getElement()?.querySelectorAll("[data-route]").forEach((b) => b.addEventListener("click", () => {
+        const r = S.responders[+b.dataset.route], s = S.selected?.type === "school" ? S.schools[S.selected.id] : null;
+        if (!r || !s) return;
+        map.closePopup();
+        openDirections({ from: { latlng: r.latlng, label: r.p.station_name || r.p.name }, to: { latlng: s.latlng, label: s.p.sch_name }, go: true });
+      }));
+    });
 
     // ---------------------------------------------------------------
     // Layer menu (same type and wording style as the panel)
