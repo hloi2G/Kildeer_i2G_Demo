@@ -139,7 +139,29 @@
       text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff; pointer-events: none;
       transform: translate(-50%, -50%); display: inline-block;
     }
-    .school-point { filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+    /* School markers: color = which school, shape + letter = level */
+    .sm {
+      height: 22px; min-width: 22px; padding: 0 4px; border-radius: 50%; display: grid; place-items: center;
+      color: #fff; font: 700 11px/1 var(--font); letter-spacing: .2px; border: 2px solid #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,.45); transition: transform .1s ease;
+    }
+    .sm.square { border-radius: 5px; }
+    .sm.pill { border-radius: 11px; }
+    .sm.office { height: 18px; min-width: 18px; font-size: 10px; border-radius: 4px; }
+    .sm.mini { height: 18px; min-width: 18px; font-size: 10px; border-width: 1.5px; box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+    .sm.mini.pill { border-radius: 9px; }
+    .leaflet-marker-icon:hover .sm { transform: scale(1.12); }
+    .mark-cell { width: 28px; display: grid; place-items: center; flex: none; }
+    .grade-tag {
+      position: absolute; left: 0; top: 0; white-space: nowrap; transform: translate(14px, -30px);
+      color: #fff; font: 700 11px/1 var(--font); padding: 4px 7px; border-radius: 6px;
+      border: 1.5px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35);
+    }
+    .grade-tag.left { transform: translate(calc(-100% - 14px), -30px); }
+    .resp-row { display: flex; align-items: center; gap: 4px; }
+    .resp-row .row-btn { flex: 1; min-width: 0; width: auto; margin-right: 0; }
+    .end-col { flex: none; text-align: right; min-width: 52px; }
+    .end-col .t { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
     /* Mute the busy OSM colors a bit so the school layers stand out.
        Delete this rule for the stock OSM look. */
@@ -286,6 +308,7 @@
       zonesElem: "data/KCSD96_zones_elementary.geojson",
       zonesMiddle: "data/KCSD96_zones_middle.geojson",
       lookup: "data/KCSD96_address_lookup.json",          // compact KCSD96_addresses_tagged, for search
+      travel: "data/KCSD96_travel_times.json",            // facility -> school times, calculated once (no live API use)
     };
 
     // openrouteservice, for directions and travel-time areas (same service as the
@@ -295,6 +318,7 @@
     const GEOCODER = "https://api.heigit.org/pelias/v1/search";
     const GEOCODE_RECT = { min_lon: -88.6, min_lat: 41.6, max_lon: -87.4, max_lat: 42.6 }; // keeps lookups near the district
     const PROFILES = [["driving-car", "Drive", "drive"], ["foot-walking", "Walk", "walk"], ["cycling-regular", "Bike", "bike"]];
+    const MODE_WORD = { "driving-car": "driving", "foot-walking": "walking", "cycling-regular": "biking" };
     const BAND_COLORS = ["#1a9850", "#91cf60", "#d9ef8b", "#fee08b", "#fc8d59", "#d73027", "#a50026", "#7f0026", "#5c0026", "#3d0019"];
     const MAX_STOPS = 8;
 
@@ -306,19 +330,28 @@
       campus: 17,        // how close to zoom when a school is selected
     };
 
-    const LEVELS = {
-      "Early Learning":  { label: "Early learning",  color: "#E0912F", dark: "#9A5D12" },
-      "Elementary":      { label: "Elementary",      color: "#2F7FC1", dark: "#1B4F7A" },
-      "Middle":          { label: "Middle",          color: "#7A4FBF", dark: "#4B2C7F" },
-      "District Office": { label: "District office", color: "#5B6770", dark: "#353D43" },
+    // Color = which school, used everywhere (marker, building, parcel, zone, panel).
+    const SCHOOL_COLORS = {
+      WG: "#8E6CC9",                                              // early learning
+      CM: "#B8860B", IH: "#3D85C6", KC: "#4E9A3A", P: "#D3517A",  // elementary
+      TG: "#D4692A", WL: "#1F9488",                               // middle
+      DO: "#5B6770",                                              // district office
     };
-    const levelStyle = (lvl) => LEVELS[lvl] || { label: lvl, color: "#6B7280", dark: "#374151" };
+    const schoolColor = (id) => SCHOOL_COLORS[id] || "#6B7280";
 
-    // One soft color per attendance zone (keyed by school code).
-    const ZONE_COLORS = {
-      CM: "#E0B55E", IH: "#6FA8DC", KC: "#93C47D", P: "#E58FA8", // elementary
-      TG: "#F0A06A", WL: "#5FB3A8",                               // middle
+    // Shape + letter = level.
+    const LEVELS = {
+      "Early Learning":  { label: "Early learning",  letter: "EL", shape: "pill" },
+      "Elementary":      { label: "Elementary",      letter: "E",  shape: "" },
+      "Middle":          { label: "Middle",          letter: "M",  shape: "square" },
+      "District Office": { label: "District office", letter: "D",  shape: "office" },
     };
+    const levelInfo = (lvl) => LEVELS[lvl] || { label: lvl, letter: "?", shape: "" };
+    const schoolMark = (p, mini = false) => {
+      const l = levelInfo(p.sch_level);
+      return `<div class="sm ${l.shape}${mini ? " mini" : ""}" style="background:${schoolColor(p.sch_id)}">${l.letter}</div>`;
+    };
+    const ZONE_EDGE = "#4b5563";
     const BOUNDARY_COLOR = "#3b4652";
 
     const RESP = {
@@ -429,6 +462,8 @@
       tool: null,           // "directions" | "isochrone" | null
       selView: null,        // map view to return to when leaving a school/address
       toolView: null,       // map view to return to when closing a tool
+      travel: null,         // precomputed facility -> school travel times
+      mode: (() => { try { return localStorage.getItem("kcsd96.mode") || "driving-car"; } catch (e) { return "driving-car"; } })(),
       lookup: null,
       content: {},
     };
@@ -454,16 +489,21 @@
 
     function zoneStyle(code) {
       const near = map.getZoom() >= ZOOM.footprintsMin, hl = highlightedZone();
-      let fillOpacity = near ? 0.10 : 0.26, weight = 1.5, color = "#ffffff";
+      // Every zone edge is the same thin gray line; the district boundary (drawn above) stays darkest.
+      let fillOpacity = near ? 0.10 : 0.24, weight = 1, color = ZONE_EDGE, opacity = 0.55;
       if (hl) {
-        if (code === hl) { fillOpacity = near ? 0.18 : 0.4; weight = 3; color = shade(ZONE_COLORS[code], 0.35); }
-        else fillOpacity = near ? 0.05 : 0.1;
+        if (code === hl) { fillOpacity = near ? 0.16 : 0.34; weight = near ? 2 : 3; color = shade(schoolColor(code), 0.2); opacity = 0.95; }
+        else fillOpacity = near ? 0.04 : 0.08;
       }
-      return { pane: "zones", fillColor: ZONE_COLORS[code] || "#999", fillOpacity, color, weight, opacity: 0.95 };
+      return { pane: "zones", fillColor: schoolColor(code), fillOpacity, color, weight, opacity };
     }
 
     function restyleZones() {
-      for (const kind of ["elem", "middle"]) for (const [code, layer] of Object.entries(S.zoneLayers[kind])) layer.setStyle(zoneStyle(code));
+      const hl = highlightedZone();
+      for (const kind of ["elem", "middle"]) for (const [code, layer] of Object.entries(S.zoneLayers[kind])) {
+        layer.setStyle(zoneStyle(code));
+        if (code === hl) layer.bringToFront(); // keep the highlighted outline on top of its neighbors' edges
+      }
     }
 
     function setZoneMode(mode) {
@@ -491,7 +531,7 @@
         S.zoneLayers[kind][code] = layer;
         L.marker(labelPoint(f.geometry), {
           pane: "labels", interactive: false, keyboard: false,
-          icon: L.divIcon({ className: "", iconSize: null, html: `<span class="zone-label" style="color:${shade(ZONE_COLORS[code], 0.5)}">${esc(shortName(schoolName(code)))}</span>` }),
+          icon: L.divIcon({ className: "", iconSize: null, html: `<span class="zone-label" style="color:${shade(schoolColor(code), 0.35)}">${esc(shortName(schoolName(code)))}</span>` }),
         }).addTo(S.zoneLabels[kind]);
       }
     }
@@ -515,7 +555,7 @@
 
     function bindSchoolInteraction(feature, layer) {
       layer.bindTooltip(schoolsOf(feature.properties).map((s) => esc(s.sch_name)).join(" + "), {
-        className: "school-tip", direction: "top", sticky: feature.geometry.type !== "Point", offset: [0, -8],
+        className: "school-tip", direction: "top", sticky: feature.geometry.type !== "Point", offset: [0, feature.geometry.type === "Point" ? -10 : -8],
       });
       layer.on("click", (e) => { L.DomEvent.stopPropagation(e); selectSchool(feature.properties.sch_id); });
     }
@@ -523,20 +563,23 @@
     function buildPoints(fc) {
       return L.geoJSON(fc, {
         pointToLayer: (f, latlng) => {
-          const s = levelStyle(f.properties.sch_level), r = f.properties.fac_type === "Administration" ? 6 : 8;
-          return L.circleMarker(latlng, { pane: "points", radius: r, color: "#fff", weight: 2.5, fillColor: s.color, fillOpacity: 1, className: "school-point", _r: r });
+          const l = levelInfo(f.properties.sch_level);
+          const w = l.letter.length > 1 ? 30 : l.shape === "office" ? 18 : 22, h = l.shape === "office" ? 18 : 22;
+          // Schools a few dozen yards apart (shared buildings/campuses) sit side by side instead of stacking.
+          const near = fc.features.find((g) => g !== f && miles(latlng, L.latLng(g.geometry.coordinates[1], g.geometry.coordinates[0])) < 0.08);
+          const dx = near ? (f.geometry.coordinates[0] <= near.geometry.coordinates[0] ? -12 : 12) : 0;
+          return L.marker(latlng, {
+            pane: "points", keyboard: false,
+            icon: L.divIcon({ className: "", html: schoolMark(f.properties), iconSize: [w, h], iconAnchor: [w / 2 - dx, h / 2] }),
+          });
         },
-        onEachFeature: (f, layer) => {
-          bindSchoolInteraction(f, layer);
-          layer.on("mouseover", () => layer.setRadius(layer.options._r + 2));
-          layer.on("mouseout", () => layer.setRadius(layer.options._r));
-        },
+        onEachFeature: (f, layer) => bindSchoolInteraction(f, layer),
       });
     }
 
     const footprintStyle = (f) => {
-      const s = levelStyle(f.properties.sch_level), sel = isSelectedSchool(f.properties);
-      return { pane: "footprints", color: sel ? "#111827" : s.dark, weight: sel ? 3 : 1.5, fillColor: s.color, fillOpacity: sel ? 0.8 : 0.6 };
+      const c = schoolColor(f.properties.sch_id), sel = isSelectedSchool(f.properties);
+      return { pane: "footprints", color: sel ? "#111827" : shade(c, 0.35), weight: sel ? 3 : 1.5, fillColor: c, fillOpacity: sel ? 0.8 : 0.6 };
     };
     function buildFootprints(fc) {
       return L.geoJSON(fc, {
@@ -550,8 +593,8 @@
     }
 
     const parcelStyle = (f) => {
-      const s = levelStyle(f.properties.sch_level), adjacent = /^Adjacent/i.test(f.properties.feat_desc || ""), sel = isSelectedSchool(f.properties);
-      return { pane: "parcels", color: s.dark, weight: sel ? 2 : 1.5, opacity: 0.85, dashArray: adjacent ? "2 4" : "6 4", fillColor: s.color, fillOpacity: adjacent ? 0.04 : sel ? 0.18 : 0.12 };
+      const c = schoolColor(f.properties.sch_id), adjacent = /^Adjacent/i.test(f.properties.feat_desc || ""), sel = isSelectedSchool(f.properties);
+      return { pane: "parcels", color: shade(c, 0.3), weight: sel ? 2 : 1.5, opacity: 0.85, dashArray: adjacent ? "2 4" : "6 4", fillColor: c, fillOpacity: adjacent ? 0.04 : sel ? 0.18 : 0.12 };
     };
     function buildParcels(fc) {
       return L.geoJSON(fc, {
@@ -656,15 +699,24 @@
       }
     }
 
+    // Preferred travel mode (Drive/Walk/Bike), remembered between visits.
+    function setMode(mode) {
+      S.mode = mode;
+      try { localStorage.setItem("kcsd96.mode", mode); } catch (e) { /* private mode etc. */ }
+    }
+    // [seconds, road miles] from a facility to a school in the preferred mode, if precomputed.
+    const travelTo = (r, id) => S.travel?.profiles?.[S.mode]?.[r.p.station_name || r.p.name]?.[id] || null;
+
     const normAgency = (s) => String(s || "").replace(/\s*\(.*?\)\s*$/, "").trim().toLowerCase();
     function respondersFor(id) {
       const s = S.schools[id];
-      const withDist = (r) => ({ ...r, d: miles(s.latlng, r.latlng) });
-      const byDist = (a, b) => (!!a.temp - !!b.temp) || a.d - b.d; // temporary sites last
+      const withDist = (r) => ({ ...r, d: miles(s.latlng, r.latlng), tt: travelTo(r, id) });
+      const quick = (a, b) => (a.tt && b.tt ? a.tt[0] - b.tt[0] : a.d - b.d); // by travel time when known
+      const byTime = (a, b) => (!!a.temp - !!b.temp) || quick(a, b);         // temporary sites last
       return {
-        fire: S.responders.filter((r) => r.kind === "fire" && normAgency(r.p.agency) === normAgency(s.p.fire_dist)).map(withDist).sort(byDist),
-        police: S.responders.filter((r) => r.kind === "police" && normAgency(r.p.agency) === normAgency(s.p.police)).map(withDist).sort(byDist),
-        hospital: S.responders.filter((r) => r.kind === "hospital").map(withDist).sort((a, b) => a.d - b.d).slice(0, NEAREST_HOSPITALS),
+        fire: S.responders.filter((r) => r.kind === "fire" && normAgency(r.p.agency) === normAgency(s.p.fire_dist)).map(withDist).sort(byTime),
+        police: S.responders.filter((r) => r.kind === "police" && normAgency(r.p.agency) === normAgency(s.p.police)).map(withDist).sort(byTime),
+        hospital: S.responders.filter((r) => r.kind === "hospital").map(withDist).sort(quick).slice(0, NEAREST_HOSPITALS),
       };
     }
     const allFor = (id) => { const R = respondersFor(id); return [...R.fire, ...R.police, ...R.hospital]; };
@@ -743,18 +795,24 @@
       if (!sel || sel.type !== "address") return;
       S.selLayer.clearLayers();
       const row = sel.row, at = L.latLng(row.lat, row.lon);
-      for (const code of [row.e, row.m]) {
+      // A grade tag on each assigned school (no lines: they read like routes).
+      for (const [grade, code, side] of assignedSchools(row)) {
         const s = S.schools[code];
-        if (!s) continue;
-        const active = (S.zoneMode === "middle" ? row.m : row.e) === code;
-        const c = shade(ZONE_COLORS[code], 0.25);
-        L.polyline([at, s.latlng], { pane: "links", color: c, weight: active ? 3 : 2, opacity: active ? 0.9 : 0.55, dashArray: active ? null : "5 6", interactive: false }).addTo(S.selLayer);
-        L.circleMarker(s.latlng, { pane: "points", radius: 14, fill: false, color: c, weight: 3, opacity: active ? 0.9 : 0.5, interactive: false }).addTo(S.selLayer);
+        L.marker(s.latlng, {
+          pane: "labels", interactive: false, keyboard: false,
+          icon: L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="grade-tag${side === "left" ? " left" : ""}" style="background:${schoolColor(code)}">${grade}</div>` }),
+        }).addTo(S.selLayer);
       }
       L.marker(at, {
         pane: "pin", interactive: false,
         icon: L.divIcon({ className: "", html: `<div class="addr-pin">${svg(HOME_ICON)}</div>`, iconSize: [30, 30], iconAnchor: [15, 34] }),
       }).addTo(S.selLayer);
+    }
+
+    // [grade label, school id, tag side] for an address's D96 schools.
+    function assignedSchools(row) {
+      const ec = Object.values(S.schools).find((s) => s.p.sch_level === "Early Learning")?.p.sch_id;
+      return [["PK–K", ec, "right"], ["1–5", row.e, "left"], ["6–8", row.m, "right"]].filter(([, c]) => S.schools[c]);
     }
 
     function selectAddress(row) {
@@ -765,7 +823,7 @@
       drawAddress();
       restyleZones();
       renderPanel();
-      fitWithPanel([L.latLng(row.lat, row.lon), S.schools[row.e]?.latlng, S.schools[row.m]?.latlng].filter(Boolean), 15);
+      fitWithPanel([L.latLng(row.lat, row.lon), ...assignedSchools(row).map(([, c]) => S.schools[c].latlng)], 15);
     }
 
     // ---------------------------------------------------------------
@@ -789,19 +847,23 @@
         .sort((a, b) => schoolName(a.code).localeCompare(schoolName(b.code)));
       return `<div class="list">${items.map((z) => `
         <button class="row-btn" data-school="${z.code}">
-          <span class="sw-zone" style="background:${ZONE_COLORS[z.code]}"></span>
+          <span class="sw-zone" style="background:${schoolColor(z.code)}"></span>
           <span class="main">${esc(schoolName(z.code))}</span><span class="end">${fmt(z.addresses)}</span>
         </button>`).join("")}</div>
         <div class="note">Address points per attendance zone. Zones are approximate.</div>`;
     }
 
     function homeHtml() {
-      const levels = Object.values(LEVELS).map((s) => `<div class="legend-row"><span class="sw-dot" style="background:${s.color}"></span>${s.label}</div>`).join("");
+      const order = ["Early Learning", "Elementary", "Middle", "District Office"];
+      const schools = Object.values(S.schools).sort((a, b) => order.indexOf(a.p.sch_level) - order.indexOf(b.p.sch_level) || a.p.sch_name.localeCompare(b.p.sch_name));
+      const levels = `<div class="list">${schools.map((s) => `<button class="row-btn" data-school="${s.p.sch_id}">
+          <span class="mark-cell">${schoolMark(s.p, true)}</span><span class="main">${esc(s.p.sch_name)}</span></button>`).join("")}</div>
+        <div class="note">E elementary · M middle · EL early learning · D district office</div>`;
       return `
         <div class="section-title">Boundaries ${segHtml()}</div>
         ${boundariesHtml()}
         <div class="section-title">Schools</div>
-        <div class="legend-grid">${levels}</div>
+        ${levels}
         <div class="hint">Click a school for its details and emergency coverage. Search an address to see its assigned schools.</div>
         ${S.loadError ? `<div class="load-error">${S.loadError}</div>` : ""}`;
     }
@@ -813,15 +875,20 @@
         const s = kind === "hospital"
           ? [p.trauma_level && `${p.trauma_level} trauma center`, p.peds_level && `Pediatrics: ${p.peds_level}`].filter(Boolean).join(" · ")
           : [p.feature_kind, r.temp ? "check status" : ""].filter(Boolean).join(" · ");
-        return `<button class="row-btn${S.shown.has(r.i) ? " on" : ""}" data-resp="${r.i}" title="Show on map">
-          <span class="ic ${kind}">${svg(RESP[kind].icon)}</span>
-          <span class="main"><div>${esc(t)}</div><div class="s">${esc(s)}</div></span>
-          <span class="end">${mi(r.d)}</span></button>`;
+        const dist = r.tt ? `${r.tt[1].toFixed(1)} mi by road · ${mi(r.d)} straight` : `${mi(r.d)} straight`;
+        return `<div class="resp-row">
+          <button class="row-btn${S.shown.has(r.i) ? " on" : ""}" data-resp="${r.i}" title="Show on map">
+            <span class="ic ${kind}">${svg(RESP[kind].icon)}</span>
+            <span class="main"><div>${esc(t)}</div><div class="s">${esc(s ? `${s} · ${dist}` : dist)}</div></span>
+          </button>
+          <div class="end-col">${r.tt ? `<div class="t">${fmtTime(r.tt[0])}</div>` : ""}
+            <button class="link-btn" data-route-resp="${r.i}" title="Turn-by-turn route to this school">Route</button></div>
+        </div>`;
       }).join("");
     }
 
     function schoolHtml(id) {
-      const s = S.schools[id], p = s.p, lvl = levelStyle(p.sch_level), R = respondersFor(id);
+      const s = S.schools[id], p = s.p, lvl = levelInfo(p.sch_level), R = respondersFor(id);
       const meta = [has(p.grades) && `Grades ${esc(p.grades)}`, has(p.enroll) && `${fmt(p.enroll)} students (${esc(p.enr_year)})`].filter(Boolean).join(" · ");
       const shared = p.bldg_shrd === "Y" && S.schools[p.bldg_shrw]
         ? `<div class="d-meta">Shares a building with <a href="#" data-school="${p.bldg_shrw}">${esc(S.schools[p.bldg_shrw].p.sch_name)}</a></div>` : "";
@@ -832,7 +899,7 @@
         const rel = z.kind === "elem"
           ? `feeds ${esc(schoolName(z.middle_code))}`
           : `from ${esc(Object.values(S.zoneInfo).filter((e) => e.kind === "elem" && e.middle_code === id).map((e) => shortName(schoolName(e.code))).join(" and "))}`;
-        att = `<button class="row-btn" data-zone="${id}" title="Show attendance zone"><span class="sw-zone" style="background:${ZONE_COLORS[id]}"></span>
+        att = `<button class="row-btn" data-zone="${id}" title="Show attendance zone"><span class="sw-zone" style="background:${schoolColor(id)}"></span>
           <span class="main"><div>${fmt(z.addresses)} addresses</div><div class="s">${z.area_sq_mi} sq mi · ${rel}</div></span><span class="end">View</span></button>`;
       } else if (p.sch_level === "Early Learning") {
         att = `<div class="muted">Serves pre-K and kindergarten for every address in the district.</div>`;
@@ -851,7 +918,7 @@
       return `
         <div class="d-top"><button class="link-btn" data-action="back">← All schools</button>
           <button class="link-btn" data-action="campus">Zoom to campus</button></div>
-        <div class="d-title">${esc(p.sch_name)} <span class="tag" style="background:${lvl.color}">${esc(lvl.label)}</span></div>
+        <div class="d-title">${esc(p.sch_name)} <span class="tag" style="background:${schoolColor(id)}">${esc(lvl.label)}</span></div>
         <div class="d-meta">${meta}</div>
         <div class="d-meta">${esc(p.address)}, ${esc(p.city)}</div>
         ${shared}
@@ -860,11 +927,13 @@
         <div class="section-title">Attendance</div>
         ${att}
         <div class="section-title">Emergency response
-          <button class="link-btn" data-action="${allShown ? "resp-hide" : "resp-all"}">${allShown ? "Hide from map" : "Show all on map"}</button></div>
+          <span class="seg">${PROFILES.map(([pid, t]) => `<button data-travel="${pid}" class="${S.mode === pid ? "on" : ""}">${t}</button>`).join("")}</span></div>
         ${group("fire", "Fire and EMS", p.fire_dist, p.disp_fire, R.fire)}
         ${group("police", "Police", p.police, p.disp_pol, R.police)}
         ${group("hospital", "Nearest hospitals", "", "", R.hospital)}
-        <div class="note">Straight-line distances. Click one to show it on the map.</div>`;
+        <div class="links"><button class="link-btn" data-action="${allShown ? "resp-hide" : "resp-all"}">${allShown ? "Hide all from map" : "Show all on map"}</button></div>
+        <div class="note">${S.travel ? `Times are for ${MODE_WORD[S.mode]} on the road network, without traffic. Straight-line distance is shown for comparison.` : "Straight-line distances."}
+          Click Route for the best ${MODE_WORD[S.mode]} route, step by step. Click a name to see it on the map.</div>`;
     }
 
     function addressHtml(row) {
@@ -872,8 +941,7 @@
       const line = (grade, code, name) => {
         const s = code && S.schools[code];
         if (!s) return `<span class="g">${grade}</span><div class="row-static">${esc(name)}</div>`;
-        const sw = ZONE_COLORS[code] ? `<span class="sw-zone" style="background:${ZONE_COLORS[code]}"></span>` : `<span class="sw-dot" style="background:${levelStyle(s.p.sch_level).color}"></span>`;
-        return `<span class="g">${grade}</span><button class="row-btn" data-school="${code}">${sw}<span class="main">${esc(s.p.sch_name)}</span><span class="end">${mi(miles(at, s.latlng))}</span></button>`;
+        return `<span class="g">${grade}</span><button class="row-btn" data-school="${code}"><span class="mark-cell">${schoolMark(s.p, true)}</span><span class="main">${esc(s.p.sch_name)}</span><span class="end">${mi(miles(at, s.latlng))}</span></button>`;
       };
       const ec = Object.values(S.schools).find((s) => s.p.sch_level === "Early Learning");
       return `
@@ -891,7 +959,7 @@
         </div>
         ${row.k ? `<div class="flag">This address is flagged for review in the source data. Confirm the assignment with the district.</div>` : ""}
         <div class="section-title">Boundaries ${segHtml()}</div>
-        <div class="note">Assignments come from the district street list (January 2021) matched to Lake County address points. Click a school for its details.</div>`;
+        <div class="note">Straight-line distances. Assignments come from the district street list (January 2021) matched to Lake County address points. Click a school for its details.</div>`;
     }
 
     function renderPanel(keepScroll = false) {
@@ -902,12 +970,14 @@
     }
 
     body.addEventListener("click", (e) => {
-      const t = e.target.closest("[data-mode],[data-school],[data-action],[data-resp],[data-zone],[data-pick],[data-del],[data-profile]");
+      const t = e.target.closest("[data-mode],[data-school],[data-action],[data-resp],[data-zone],[data-pick],[data-del],[data-profile],[data-travel],[data-route-resp]");
       if (!t) return;
       e.preventDefault();
       const d = t.dataset, id = S.selected?.id;
       if (S.tool) return toolClick(d);
       if (d.mode) return setZoneMode(d.mode);
+      if (d.travel) { setMode(d.travel); return renderPanel(true); }
+      if (d.routeResp) return routeResponderToSchool(S.responders[+d.routeResp]);
       if (d.school) return selectSchool(d.school);
       if (d.zone) {
         const z = S.zoneInfo[d.zone];
@@ -922,7 +992,7 @@
       const here = selectedPlace();
       if (d.action === "dir-to") return openDirections({ to: here });
       if (d.action === "dir-from") return openDirections({ from: here });
-      if (d.action === "iso-here") { openTool("isochrone"); return dropIso(here.latlng, here.label); }
+      if (d.action === "iso-here") { openTool("isochrone"); I.profile = S.mode; return dropIso(here.latlng, here.label); }
       if (d.action === "campus") return zoomToCampus(id);
       if (d.action === "resp-all") return showResponders(allFor(id));
       if (d.action === "resp-hide") { hideResponders(); renderPanel(true); return zoomToCampus(id); }
@@ -959,7 +1029,7 @@
       const match = (s) => toks.every((t) => s.toLowerCase().includes(t));
       const out = [];
       for (const s of Object.values(S.schools)) {
-        if (match(`${s.p.sch_name} ${s.p.address} ${s.p.city}`)) out.push({ type: "school", id: s.p.sch_id, name: s.p.sch_name, where: levelStyle(s.p.sch_level).label });
+        if (match(`${s.p.sch_name} ${s.p.address} ${s.p.city}`)) out.push({ type: "school", id: s.p.sch_id, name: s.p.sch_name, where: levelInfo(s.p.sch_level).label });
       }
       for (const r of S.responders) {
         const name = r.p.station_name || r.p.name;
@@ -1121,8 +1191,16 @@
       if (D.stops.every((s) => s.latlng)) route();
     }
 
+    function routeResponderToSchool(r) {
+      const s = S.selected?.type === "school" ? S.schools[S.selected.id] : null;
+      if (!r || !s) return;
+      map.closePopup();
+      openDirections({ from: { latlng: r.latlng, label: r.p.station_name || r.p.name }, to: { latlng: s.latlng, label: s.p.sch_name }, go: true });
+    }
+
     function openDirections({ from = null, to = null, go = false } = {}) {
       openTool("directions");
+      D.profile = S.mode; // start in the preferred travel mode
       D.stops = [from ? { ...from } : blankStop(), to ? { ...to } : blankStop()];
       D.result = null; setStatus(D, "");
       renderPanel();
@@ -1307,7 +1385,7 @@
       fetch(`${ORS}/v2/isochrones/${I.profile}`, {
         method: "POST",
         headers: { Authorization: ORS_API_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({ locations: [[latlng.lng, latlng.lat]], range_type: I.type, range, attributes: ["total_pop"], location_type: "start" }),
+        body: JSON.stringify({ locations: [[latlng.lng, latlng.lat]], range_type: I.type, range, location_type: "start" }),
       })
         .then((r) => r.json().then((j) => ({ ok: r.ok, j })).catch(() => ({ ok: false, j: null })))
         .then(({ ok, j }) => {
@@ -1328,12 +1406,11 @@
       const verb = profileName(I.profile, 2);
       [...features].sort((a, b) => b.properties.value - a.properties.value).forEach((f) => {
         const v = f.properties.value, color = BAND_COLORS[Math.min(values.indexOf(v), BAND_COLORS.length - 1)];
-        const pop = f.properties.total_pop;
         L.geoJSON(f, { pane: "iso", style: { color, weight: 1.5, opacity: 0.9, fillColor: color, fillOpacity: 0.22 } })
-          .bindPopup(`<div class="pp-name">${bandLabel(v)} ${verb}</div>${pop != null ? `<div class="muted">About ${fmt(Math.round(pop))} people live in this area</div>` : ""}`)
+          .bindPopup(`<div class="pp-name">${bandLabel(v)} ${verb}</div><div class="muted">From ${esc(I.label)}</div>`)
           .addTo(isoLayer);
       });
-      I.bands = features.map((f) => ({ v: f.properties.value, pop: f.properties.total_pop, color: BAND_COLORS[Math.min(values.indexOf(f.properties.value), BAND_COLORS.length - 1)] }))
+      I.bands = features.map((f) => ({ v: f.properties.value, color: BAND_COLORS[Math.min(values.indexOf(f.properties.value), BAND_COLORS.length - 1)] }))
         .sort((a, b) => a.v - b.v);
       fitWithPanel(isoLayer.getBounds(), 16);
     }
@@ -1342,8 +1419,7 @@
       const prof = PROFILES.map(([id, t]) => `<button data-profile="${id}" class="${I.profile === id ? "on" : ""}">${t}</button>`).join("");
       const here = selectedPlace();
       const bands = I.bands.map((b) => `<div class="row-static"><span class="band-sw" style="background:${b.color}"></span>
-        <span class="main">${bandLabel(b.v)} ${profileName(I.profile, 2)}</span>
-        <span class="muted" style="margin-left:auto">${b.pop != null ? `${fmt(Math.round(b.pop))} people` : ""}</span></div>`).join("");
+        <span class="main">${bandLabel(b.v)} ${profileName(I.profile, 2)}</span></div>`).join("");
       return `
         <div class="d-top"><button class="link-btn" data-action="tool-close">← Back</button>
           <button class="link-btn" data-action="iso-clear">Clear</button></div>
@@ -1361,7 +1437,7 @@
         </div>
         <div class="status${I.err ? " err" : ""}" id="tool-status">${esc(I.status)}</div>
         ${I.at ? `<div class="section-title">From ${esc(I.label)}</div>${bands}` : ""}
-        <div class="note">Clicking a school or searching also places the starting point. Areas and population estimates from openrouteservice.</div>`;
+        <div class="note">Clicking a school or searching also places the starting point. Areas from openrouteservice, without traffic.</div>`;
     }
 
     // --- Tool interactions -------------------------------------------
@@ -1370,12 +1446,12 @@
       if (S.tool === "directions") {
         if (d.pick != null) { const i = +d.pick; D.pick = D.pick === i ? null : i; updatePicking(); setStatus(D, D.pick != null ? `Click the map to set stop ${letter(i)}.` : ""); return renderPanel(true); }
         if (d.del != null) { D.stops.splice(+d.del, 1); D.result = null; D.control?.setWaypoints([]); return renderPanel(true); }
-        if (d.profile) { D.profile = d.profile; renderPanel(true); return D.stops.every((s) => s.latlng) && route(); }
+        if (d.profile) { D.profile = d.profile; setMode(d.profile); renderPanel(true); return D.stops.every((s) => s.latlng) && route(); }
         if (d.action === "dir-add") { D.stops.push(blankStop()); return renderPanel(true); }
         if (d.action === "dir-go") return submitDirections();
         if (d.action === "dir-clear") { clearToolDrawings(); D.stops = [blankStop(), blankStop()]; return renderPanel(); }
       } else {
-        if (d.profile) { I.profile = d.profile; renderPanel(true); return I.at && dropIso(I.at, I.label); }
+        if (d.profile) { I.profile = d.profile; setMode(d.profile); renderPanel(true); return I.at && dropIso(I.at, I.label); }
         if (d.action === "iso-arm") { I.armed = !I.armed; updatePicking(); return renderPanel(true); }
         if (d.action === "iso-here") { const h = selectedPlace(); return h && dropIso(h.latlng, h.label); }
         if (d.action === "iso-clear") { isoLayer.clearLayers(); I.bands = []; I.at = null; setStatus(I, ""); return renderPanel(true); }
@@ -1418,17 +1494,13 @@
       if (!b) return;
       if (S.tool === b.dataset.tool) return closeTool();
       if (b.dataset.tool === "directions") openDirections({ to: selectedPlace() });
-      else { openTool("isochrone"); const h = selectedPlace(); if (h) dropIso(h.latlng, h.label); }
+      else { openTool("isochrone"); I.profile = S.mode; renderPanel(true); const h = selectedPlace(); if (h) dropIso(h.latlng, h.label); }
     });
 
     // "Route to <school>" inside a facility popup.
     map.on("popupopen", (e) => {
-      e.popup.getElement()?.querySelectorAll("[data-route]").forEach((b) => b.addEventListener("click", () => {
-        const r = S.responders[+b.dataset.route], s = S.selected?.type === "school" ? S.schools[S.selected.id] : null;
-        if (!r || !s) return;
-        map.closePopup();
-        openDirections({ from: { latlng: r.latlng, label: r.p.station_name || r.p.name }, to: { latlng: s.latlng, label: s.p.sch_name }, go: true });
-      }));
+      e.popup.getElement()?.querySelectorAll("[data-route]").forEach((b) =>
+        b.addEventListener("click", () => routeResponderToSchool(S.responders[+b.dataset.route])));
     });
 
     // ---------------------------------------------------------------
@@ -1476,6 +1548,7 @@
         setZoneMode("district");
         applyZoomRules();
         setTimeout(() => loadLookup().catch(() => {}), 1500); // warm the address list
+        getJson(DATA.travel).then((t) => { S.travel = t; if (S.selected?.type === "school") renderPanel(true); }).catch(() => {});
       })
       .catch((err) => {
         console.error(err);
