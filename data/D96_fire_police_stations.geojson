@@ -1,0 +1,357 @@
+{
+  "type": "FeatureCollection",
+  "name": "D96_fire_police_stations",
+  "description": "Home-agency fire/EMS and police locations for the 7 Kildeer Countryside CCSD 96 schools. Excludes automatic/mutual aid (MABAS) companies. Distances are straight-line miles. CRS WGS84 (EPSG:4326). dispatch_center values should be confirmed with LakeComm/NWCDS.",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "station_name": "Buffalo Grove Fire Station 25",
+        "agency": "Buffalo Grove Fire Department",
+        "agency_type": "Fire/EMS",
+        "feature_kind": "Fire station",
+        "address": "505 W Dundee Rd",
+        "city": "Buffalo Grove",
+        "state": "IL",
+        "zip": "60089",
+        "county": "Cook",
+        "serves_schools": "Ivy Hall ES; Prairie ES; Twin Groves MS; Willow Grove ELC",
+        "n_schools_served": 4,
+        "coverage_basis": "School point falls inside this agency's fire district (Lake County Tax Districts layer 3)",
+        "dispatch_center": "NWCDS",
+        "mi_to_nearest_served_school": 2.1,
+        "mi_to_farthest_served_school": 4.0,
+        "status": "Rebuilt on the same site; village scheduled ribbon cutting for Sept 16, 2026. Confirm in service.",
+        "phone": null,
+        "url": "https://www.vbg.org/your_government/village_services/fire_and_emergency_services",
+        "source": "USGS National Structures Dataset, The National Map (structures MapServer), queried 2026-12-08",
+        "source_id": "37fcc39c-05d4-4962-8462-c7d6335b0e87",
+        "source_date": "2016-08-12",
+        "verified_by": "USGS point used; Census geocoder 0.08 mi away; Daily Herald / Patch coverage of the 2025-2026 rebuild",
+        "notes": "Not in Lake County layer (Cook side of Buffalo Grove). During rebuild (spring-fall 2026) crews ran from 51 Raupp Blvd."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.96937,
+          42.13827
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "station_name": "Buffalo Grove Fire Station 26 (HQ)",
+        "agency": "Buffalo Grove Fire Department",
+        "agency_type": "Fire/EMS",
+        "feature_kind": "Fire station",
+        "address": "1051 Highland Grove Dr",
+        "city": "Buffalo Grove",
+        "state": "IL",
+        "zip": "60089",
+        "county": "Lake",
+        "serves_schools": "Ivy Hall ES; Prairie ES; Twin Groves MS; Willow Grove ELC",
+        "n_schools_served": 4,
+        "coverage_basis": "School point falls inside this agency's fire district (Lake County Tax Districts layer 3)",
+        "dispatch_center": "NWCDS",
+        "mi_to_nearest_served_school": 1.1,
+        "mi_to_farthest_served_school": 1.9,
+        "status": "Scheduled for remodel after Station 25 reopened; crews to use temporary quarters at 51 Raupp Blvd; renovated station expected 2027. Confirm current location with BGFD.",
+        "phone": "(847) 537-0995",
+        "url": "https://www.vbg.org/your_government/village_services/fire_and_emergency_services",
+        "source": "Lake County, IL GIS - Facility Site Points (shapefile provided by user, exported 2026-12-08)",
+        "source_id": "FID 42",
+        "source_date": "2021-08-03",
+        "verified_by": "Lake County NG911 address point (0 ft); USGS (67 ft, listed as 109 E Deerfield Pkwy); Daily Herald",
+        "notes": "County layer has this site twice: 'Administration, 1051 Highland Grove Dr' (FID 42, used here) and 'Station 26, 109 Deerfield Pkwy' (FID 43, ~130 ft away, same complex). Kept one point."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.956099,
+          42.171216
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "station_name": "Buffalo Grove Fire Station 26 - temporary quarters",
+        "agency": "Buffalo Grove Fire Department",
+        "agency_type": "Fire/EMS",
+        "feature_kind": "Temporary quarters",
+        "address": "51 Raupp Blvd",
+        "city": "Buffalo Grove",
+        "state": "IL",
+        "zip": "60089",
+        "county": "Cook (geocode on county line; verify)",
+        "serves_schools": "Ivy Hall ES; Prairie ES; Twin Groves MS; Willow Grove ELC",
+        "n_schools_served": 4,
+        "coverage_basis": "School point falls inside this agency's fire district (Lake County Tax Districts layer 3)",
+        "dispatch_center": "NWCDS",
+        "mi_to_nearest_served_school": 1.2,
+        "mi_to_farthest_served_school": 3.0,
+        "status": "Temporary: former public works building. Used by Station 25 crews during its rebuild; planned home of Station 26 crews during its remodel (into 2027).",
+        "phone": null,
+        "url": null,
+        "source": "U.S. Census Bureau Geocoder (Public_AR_Current, street-range interpolation), queried 2026-12-08",
+        "source_id": "tigerLineId 639797254",
+        "source_date": "2026-12-08",
+        "verified_by": "Census geocoder only (street interpolation, not rooftop); Daily Herald / Patch coverage of temporary station",
+        "notes": "Not a permanent station. Filter on feature_kind to include or exclude. Position is approximate."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.96715,
+          42.15247
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "station_name": "Buffalo Grove Fire Station 27",
+        "agency": "Buffalo Grove Fire Department",
+        "agency_type": "Fire/EMS",
+        "feature_kind": "Fire station",
+        "address": "100 W Half Day Rd",
+        "city": "Buffalo Grove",
+        "state": "IL",
+        "zip": "60089",
+        "county": "Lake",
+        "serves_schools": "Ivy Hall ES; Prairie ES; Twin Groves MS; Willow Grove ELC",
+        "n_schools_served": 4,
+        "coverage_basis": "School point falls inside this agency's fire district (Lake County Tax Districts layer 3)",
+        "dispatch_center": "NWCDS",
+        "mi_to_nearest_served_school": 0.5,
+        "mi_to_farthest_served_school": 2.3,
+        "status": "In service",
+        "phone": "(847) 913-4543",
+        "url": "https://www.vbg.org/your_government/village_services/fire_and_emergency_services",
+        "source": "Lake County, IL GIS - Facility Site Points (shapefile provided by user, exported 2026-12-08)",
+        "source_id": "FID 44",
+        "source_date": "2021-08-03",
+        "verified_by": "Lake County NG911 address point (21 ft); USGS (24 ft)",
+        "notes": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.961084,
+          42.196503
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "station_name": "Countryside FPD Station 1",
+        "agency": "Countryside Fire Protection District",
+        "agency_type": "Fire/EMS",
+        "feature_kind": "Fire station",
+        "address": "801 S Midlothian Rd",
+        "city": "Mundelein",
+        "state": "IL",
+        "zip": "60060",
+        "county": "Lake",
+        "serves_schools": "Country Meadows ES; Woodlawn MS",
+        "n_schools_served": 2,
+        "coverage_basis": "School point falls inside this agency's fire district (Lake County Tax Districts layer 3)",
+        "dispatch_center": "LakeComm",
+        "mi_to_nearest_served_school": 2.5,
+        "mi_to_farthest_served_school": 2.5,
+        "status": "In service",
+        "phone": "(847) 566-3080",
+        "url": "http://www.countrysidefire.com/",
+        "source": "Lake County, IL GIS - Facility Site Points (shapefile provided by user, exported 2026-12-08)",
+        "source_id": "FID 45",
+        "source_date": "2021-08-03",
+        "verified_by": "Lake County NG911 address point (26 ft); USGS (56 ft); district says it operates two stations",
+        "notes": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -88.023341,
+          42.252291
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "station_name": "Countryside FPD Station 2 (HQ)",
+        "agency": "Countryside Fire Protection District",
+        "agency_type": "Fire/EMS",
+        "feature_kind": "Fire station",
+        "address": "600 N Deerpath Dr",
+        "city": "Vernon Hills",
+        "state": "IL",
+        "zip": "60061",
+        "county": "Lake",
+        "serves_schools": "Country Meadows ES; Woodlawn MS",
+        "n_schools_served": 2,
+        "coverage_basis": "School point falls inside this agency's fire district (Lake County Tax Districts layer 3)",
+        "dispatch_center": "LakeComm",
+        "mi_to_nearest_served_school": 2.8,
+        "mi_to_farthest_served_school": 2.9,
+        "status": "In service",
+        "phone": "(847) 367-5511",
+        "url": "http://www.countrysidefire.com/",
+        "source": "Lake County, IL GIS - Facility Site Points (shapefile provided by user, exported 2026-12-08)",
+        "source_id": "FID 46",
+        "source_date": "2021-08-03",
+        "verified_by": "Lake County NG911 address point (0 ft); USGS (15 ft); district contact address",
+        "notes": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.963867,
+          42.237885
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "station_name": "Long Grove FPD Station",
+        "agency": "Long Grove Fire Protection District",
+        "agency_type": "Fire/EMS",
+        "feature_kind": "Fire station",
+        "address": "1165 Old McHenry Rd",
+        "city": "Long Grove",
+        "state": "IL",
+        "zip": "60047",
+        "county": "Lake",
+        "serves_schools": "Kildeer Countryside ES",
+        "n_schools_served": 1,
+        "coverage_basis": "School point falls inside this agency's fire district (Lake County Tax Districts layer 3)",
+        "dispatch_center": "NWCDS",
+        "mi_to_nearest_served_school": 0.4,
+        "mi_to_farthest_served_school": 0.4,
+        "status": "In service (district's only station). A replacement station on Aptakisic Rd was approved in 2023 and bid in 2026; not open as of last check.",
+        "phone": "(847) 634-3035",
+        "url": "https://www.longgroveil.gov/",
+        "source": "Lake County, IL GIS - Facility Site Points (shapefile provided by user, exported 2026-12-08)",
+        "source_id": "FID 77",
+        "source_date": "2021-08-03",
+        "verified_by": "Lake County NG911 address point (10 ft); USGS (20 ft); district meeting notices at this address through 2026",
+        "notes": "Only station inside the D96 boundary. Named 'Long Grove Fire Department' in county and USGS data."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.99475,
+          42.177465
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "station_name": "Buffalo Grove Police Department",
+        "agency": "Buffalo Grove Police Department",
+        "agency_type": "Law Enforcement",
+        "feature_kind": "Police station",
+        "address": "46 Raupp Blvd",
+        "city": "Buffalo Grove",
+        "state": "IL",
+        "zip": "60089",
+        "county": "Lake",
+        "serves_schools": "Ivy Hall ES; Prairie ES; Twin Groves MS; Willow Grove ELC",
+        "n_schools_served": 4,
+        "coverage_basis": "School is inside the Village of Buffalo Grove (Lake County municipal boundaries)",
+        "dispatch_center": "NWCDS",
+        "mi_to_nearest_served_school": 1.1,
+        "mi_to_farthest_served_school": 2.9,
+        "status": "In service. Village plans a new village hall/police HQ; construction expected 2028.",
+        "phone": "(847) 459-2560",
+        "url": "https://www.vbg.org/your_government/village_services/police_services",
+        "source": "Lake County, IL GIS - Facility Site Points (shapefile provided by user, exported 2026-12-08)",
+        "source_id": "FID 3",
+        "source_date": "2021-08-03",
+        "verified_by": "Lake County NG911 address point (69 ft); USGS (26 ft); village site",
+        "notes": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.966672,
+          42.154
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "station_name": "Lake County Sheriff - Highway Patrol (Libertyville)",
+        "agency": "Lake County Sheriff's Office",
+        "agency_type": "Law Enforcement",
+        "feature_kind": "Patrol base",
+        "address": "1301 N Milwaukee Ave",
+        "city": "Libertyville",
+        "state": "IL",
+        "zip": "60048",
+        "county": "Lake",
+        "serves_schools": "Kildeer Countryside ES; Country Meadows ES; Woodlawn MS",
+        "n_schools_served": 3,
+        "coverage_basis": "Long Grove has no police department; it contracts with the Lake County Sheriff",
+        "dispatch_center": "LakeComm",
+        "mi_to_nearest_served_school": 6.1,
+        "mi_to_farthest_served_school": 8.3,
+        "status": "In service",
+        "phone": "(847) 377-7020",
+        "url": "http://www.lakecountyil.gov/209/Sheriffs-Office",
+        "source": "Lake County, IL GIS - Facility Site Points (shapefile provided by user, exported 2026-12-08)",
+        "source_id": "FID 187",
+        "source_date": "2021-08-03",
+        "verified_by": "Lake County NG911 address point (11 ft); USGS (278 ft, 'Highway Patrol Unit'); Lake County Sheriff directory lists 1301 N Milwaukee Ave",
+        "notes": "Deputies respond from patrol, not from this building; distance to it is not response distance."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.958096,
+          42.296457
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "station_name": "Lake County Sheriff's Office (HQ)",
+        "agency": "Lake County Sheriff's Office",
+        "agency_type": "Law Enforcement",
+        "feature_kind": "Headquarters",
+        "address": "25 S Martin Luther King Jr Ave",
+        "city": "Waukegan",
+        "state": "IL",
+        "zip": "60085",
+        "county": "Lake",
+        "serves_schools": "Kildeer Countryside ES; Country Meadows ES; Woodlawn MS",
+        "n_schools_served": 3,
+        "coverage_basis": "Long Grove has no police department; it contracts with the Lake County Sheriff",
+        "dispatch_center": "LakeComm",
+        "mi_to_nearest_served_school": 13.3,
+        "mi_to_farthest_served_school": 15.0,
+        "status": "In service",
+        "phone": "(847) 377-4000",
+        "url": "http://www.lakecountyil.gov/209/Sheriffs-Office",
+        "source": "Lake County, IL GIS - Facility Site Points (shapefile provided by user, exported 2026-12-08)",
+        "source_id": "FID 189",
+        "source_date": "2021-08-03",
+        "verified_by": "Census geocoder (0.05 mi); Lake County Sheriff directory; Long Grove village site",
+        "notes": "Administrative HQ, not a response location. Filter on feature_kind to exclude."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.8336,
+          42.358456
+        ]
+      }
+    }
+  ]
+}

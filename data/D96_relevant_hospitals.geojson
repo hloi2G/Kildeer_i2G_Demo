@@ -1,0 +1,238 @@
+{
+  "type": "FeatureCollection",
+  "name": "D96_relevant_hospitals",
+  "description": "Hospitals relevant to Kildeer Countryside CCSD 96. Distances are straight-line miles to D96 school points (Lake County Facility Site Points). CRS: WGS84 (EPSG:4326).",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Advocate Condell Medical Center",
+        "address": "801 S Milwaukee Ave",
+        "city": "Libertyville",
+        "state": "IL",
+        "zip": "60048",
+        "county": "Lake",
+        "trauma_level": "Level I",
+        "peds_level": "EDAP",
+        "peds_level_desc": "Emergency Department Approved for Pediatrics",
+        "ems_region": 10,
+        "phone": "(847) 362-2900",
+        "url": "https://www.advocatehealth.com/condell/",
+        "nearest_d96_school": "Woodlawn Middle School",
+        "mi_nearest_school": 4.9,
+        "mi_min_d96": 4.9,
+        "mi_max_d96": 7.5,
+        "source": "Lake County, IL GIS - Facility Site Points (shapefile provided by user, exported 2026-12-08)",
+        "source_id": "FID 96",
+        "source_date": "2021-08-03",
+        "attr_source": "IDPH Trauma Centers by Region; IDPH EMSC Pediatric Facility Recognition (Hospital Designations); accessed 2026-12-08",
+        "notes": "Only Level I trauma center in Lake County."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.956492,
+          42.274499
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Northwestern Medicine Lake Forest Hospital",
+        "address": "660 N Westmoreland Rd",
+        "city": "Lake Forest",
+        "state": "IL",
+        "zip": "60045",
+        "county": "Lake",
+        "trauma_level": "Level II",
+        "peds_level": "EDAP",
+        "peds_level_desc": "Emergency Department Approved for Pediatrics",
+        "ems_region": 10,
+        "phone": "(847) 234-5600",
+        "url": "https://www.nm.org/locations/lake-forest-hospital?utm_source=lfh.org%2Fhome&utm_medium=301re&utm_campaign=nm",
+        "nearest_d96_school": "Twin Groves Middle School",
+        "mi_nearest_school": 6.7,
+        "mi_min_d96": 6.7,
+        "mi_max_d96": 8.6,
+        "source": "Lake County, IL GIS - Facility Site Points (shapefile provided by user, exported 2026-12-08)",
+        "source_id": "FID 93",
+        "source_date": "2021-08-03",
+        "attr_source": "IDPH Trauma Centers by Region; IDPH EMSC Pediatric Facility Recognition (Hospital Designations); accessed 2026-12-08",
+        "notes": "Named 'Lake Forest Hospital' in county file. IDPH trauma list gives address 1000 N Westmoreland Rd; EMSC list gives 660."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.865485,
+          42.253251
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Endeavor Health Northwest Community Hospital",
+        "address": "800 W Central Rd",
+        "city": "Arlington Heights",
+        "state": "IL",
+        "zip": "60005",
+        "county": "Cook",
+        "trauma_level": "Level II",
+        "peds_level": "EDAP",
+        "peds_level_desc": "Emergency Department Approved for Pediatrics",
+        "ems_region": 9,
+        "phone": null,
+        "url": null,
+        "nearest_d96_school": "Ivy Hall Elementary School",
+        "mi_nearest_school": 6.9,
+        "mi_min_d96": 6.9,
+        "mi_max_d96": 10.4,
+        "source": "USGS National Structures Dataset, The National Map (structures MapServer layer 14), queried 2026-12-08",
+        "source_id": "d81a90b9-adf8-4f44-8475-df275faafc00",
+        "source_date": "2022-06-04",
+        "attr_source": "IDPH Trauma Centers by Region; IDPH EMSC Pediatric Facility Recognition (Hospital Designations); accessed 2026-12-08",
+        "notes": "Not in Lake County file (Cook County)."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.992276,
+          42.0681
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Endeavor Health Glenbrook Hospital",
+        "address": "2100 Pfingsten Rd",
+        "city": "Glenview",
+        "state": "IL",
+        "zip": "60026",
+        "county": "Cook",
+        "trauma_level": "Level II",
+        "peds_level": "EDAP",
+        "peds_level_desc": "Emergency Department Approved for Pediatrics",
+        "ems_region": 10,
+        "phone": null,
+        "url": null,
+        "nearest_d96_school": "Willow Grove Kindergarten Center",
+        "mi_nearest_school": 8.2,
+        "mi_min_d96": 8.2,
+        "mi_max_d96": 11.9,
+        "source": "USGS National Structures Dataset, The National Map (structures MapServer layer 14), queried 2026-12-08",
+        "source_id": "7dcee908-006c-467d-ad10-f0e7334ee085",
+        "source_date": "2022-03-01",
+        "attr_source": "IDPH Trauma Centers by Region; IDPH EMSC Pediatric Facility Recognition (Hospital Designations); accessed 2026-12-08",
+        "notes": "Not in Lake County file (Cook County)."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.852638,
+          42.092648
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Endeavor Health Highland Park Hospital",
+        "address": "777 Park Ave W",
+        "city": "Highland Park",
+        "state": "IL",
+        "zip": "60035",
+        "county": "Lake",
+        "trauma_level": "Level II",
+        "peds_level": "EDAP",
+        "peds_level_desc": "Emergency Department Approved for Pediatrics",
+        "ems_region": 10,
+        "phone": "(847) 432-8000",
+        "url": "https://www.northshore.org/locations/our-hospitals/highland-park-hospital/",
+        "nearest_d96_school": "Twin Groves Middle School",
+        "mi_nearest_school": 8.3,
+        "mi_min_d96": 8.3,
+        "mi_max_d96": 10.6,
+        "source": "Lake County, IL GIS - Facility Site Points (shapefile provided by user, exported 2026-12-08)",
+        "source_id": "FID 94",
+        "source_date": "2021-08-03",
+        "attr_source": "IDPH Trauma Centers by Region; IDPH EMSC Pediatric Facility Recognition (Hospital Designations); accessed 2026-12-08",
+        "notes": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.808383,
+          42.190751
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Advocate Good Shepherd Hospital",
+        "address": "450 W IL Route 22",
+        "city": "Barrington",
+        "state": "IL",
+        "zip": "60010",
+        "county": "Lake",
+        "trauma_level": "Level II",
+        "peds_level": "EDAP",
+        "peds_level_desc": "Emergency Department Approved for Pediatrics",
+        "ems_region": 9,
+        "phone": "(847) 381-0123",
+        "url": "https://www.advocatehealth.com/gshp/",
+        "nearest_d96_school": "Country Meadows Elementary School",
+        "mi_nearest_school": 8.4,
+        "mi_min_d96": 8.4,
+        "mi_max_d96": 10.3,
+        "source": "Lake County, IL GIS - Facility Site Points (shapefile provided by user, exported 2026-12-08)",
+        "source_id": "FID 95",
+        "source_date": "2021-08-03",
+        "attr_source": "IDPH Trauma Centers by Region; IDPH EMSC Pediatric Facility Recognition (Hospital Designations); accessed 2026-12-08",
+        "notes": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -88.172752,
+          42.194948
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Advocate Lutheran General Hospital",
+        "address": "1775 Dempster St",
+        "city": "Park Ridge",
+        "state": "IL",
+        "zip": "60068",
+        "county": "Cook",
+        "trauma_level": "Level I",
+        "peds_level": "PCCC",
+        "peds_level_desc": "Pediatric Critical Care Center",
+        "ems_region": 9,
+        "phone": null,
+        "url": null,
+        "nearest_d96_school": "Willow Grove Kindergarten Center",
+        "mi_nearest_school": 11.1,
+        "mi_min_d96": 11.1,
+        "mi_max_d96": 15.0,
+        "source": "USGS National Structures Dataset, The National Map (structures MapServer layer 14), queried 2026-12-08",
+        "source_id": "3f158b79-3be0-4274-bfef-24bbd2eba36f",
+        "source_date": "2022-03-11",
+        "attr_source": "IDPH Trauma Centers by Region; IDPH EMSC Pediatric Facility Recognition (Hospital Designations); accessed 2026-12-08",
+        "notes": "Only Pediatric Critical Care Center near D96. Advocate Lutheran General Children's Hospital (1675 Dempster St) is on the same campus. Not in Lake County file (Cook County)."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.84724,
+          42.038479
+        ]
+      }
+    }
+  ]
+}

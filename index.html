@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Kildeer Countryside CCSD 96 – School Facilities</title>
 
-  <!-- Leaflet -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 
@@ -13,90 +12,196 @@
     :root {
       --ink: #1f2933;
       --muted: #5f6b76;
-      --panel: rgba(255, 255, 255, 0.96);
-      --shadow: 0 2px 12px rgba(15, 23, 42, 0.18);
-      --radius: 10px;
+      --line: #e5e7eb;
+      --panel: rgba(255, 255, 255, 0.97);
+      --shadow: 0 2px 14px rgba(15, 23, 42, 0.18);
+      --radius: 12px;
+      --fire: #D9472B;
+      --police: #22406A;
+      --hospital: #0E8F6E;
     }
+    * { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; }
     body {
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       color: var(--ink);
     }
     #map { position: absolute; inset: 0; background: #e9ecef; }
+    button { font: inherit; color: inherit; }
 
-    /* ---------- Info / legend panel ---------- */
-    .info-panel {
-      background: var(--panel);
-      box-shadow: var(--shadow);
-      border-radius: var(--radius);
-      padding: 14px 16px 12px;
-      width: 260px;
-      line-height: 1.35;
+    /* ---------- Side panel ---------- */
+    #panel {
+      position: absolute; top: 12px; left: 12px; z-index: 1000;
+      width: min(330px, calc(100vw - 24px));
+      max-height: calc(100vh - 24px);
+      display: flex; flex-direction: column;
+      background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow);
+      font-size: 13px; line-height: 1.4;
     }
-    .info-panel h1 { font-size: 15px; margin: 0 0 2px; font-weight: 650; letter-spacing: 0.1px; }
-    .info-panel .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
-    .legend-title {
-      font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.7px;
-      color: var(--muted); margin: 10px 0 6px; font-weight: 600;
+    .p-head { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+    .p-head h1 { font-size: 15.5px; margin: 0; font-weight: 650; }
+    .p-head .sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+    #p-body { padding: 4px 16px 14px; overflow-y: auto; }
+
+    .search { position: relative; margin-top: 10px; }
+    .search input {
+      width: 100%; padding: 8px 30px 8px 32px; border: 1px solid #d5dae0; border-radius: 8px;
+      font: inherit; font-size: 13px; background: #fff; outline: none;
     }
-    .legend-row { display: flex; align-items: center; gap: 9px; font-size: 12.5px; margin: 4px 0; }
+    .search input:focus { border-color: #6f8fb3; box-shadow: 0 0 0 3px rgba(47,127,193,.15); }
+    .search .ico { position: absolute; left: 10px; top: 9px; width: 14px; height: 14px; fill: #8a96a3; }
+    .search .clear {
+      position: absolute; right: 6px; top: 5px; width: 22px; height: 22px; border: 0; border-radius: 6px;
+      background: transparent; cursor: pointer; color: #8a96a3; font-size: 16px; line-height: 1; display: none;
+    }
+    .search .clear:hover { background: #f1f5f9; }
+    #results {
+      list-style: none; margin: 4px 0 0; padding: 4px; position: absolute; left: 0; right: 0; z-index: 5;
+      background: #fff; border-radius: 8px; box-shadow: var(--shadow); display: none; max-height: 290px; overflow-y: auto;
+    }
+    #results li { padding: 7px 9px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
+    #results li .where { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    #results li.active, #results li:hover { background: #eef4fb; }
+    #results li.empty { color: var(--muted); cursor: default; background: none; }
+
+    .section-title {
+      font-size: 10.5px; text-transform: uppercase; letter-spacing: .7px;
+      color: var(--muted); margin: 14px 0 6px; font-weight: 650;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .seg { display: inline-flex; background: #f1f5f9; border-radius: 7px; padding: 2px; }
+    .seg button {
+      border: 0; background: transparent; padding: 3px 9px; border-radius: 5px; cursor: pointer;
+      font-size: 11.5px; text-transform: none; letter-spacing: 0; color: var(--muted); font-weight: 550;
+    }
+    .seg button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+
+    .zone-list { display: grid; gap: 2px; }
+    .zone-item {
+      display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
+      border: 0; background: transparent; padding: 5px 6px; margin: 0 -6px; border-radius: 7px; cursor: pointer;
+    }
+    .zone-item:hover { background: #f1f5f9; }
+    .zone-item .n { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .sw-zone { width: 16px; height: 12px; border-radius: 3px; flex: none; }
+    .note { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+
+    .legend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; }
+    .legend-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
     .sw-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); flex: none; }
-    .sw-fill { width: 16px; height: 11px; border-radius: 2px; flex: none; }
-    .sw-parcel { width: 16px; height: 11px; border-radius: 2px; flex: none; border: 1.5px dashed #6b7280; background: rgba(107,114,128,.10); box-sizing: border-box; }
-    .zoom-hint {
-      margin-top: 10px; padding: 7px 9px; border-radius: 7px;
-      background: #f1f5f9; font-size: 12px; color: var(--muted);
+    .hint {
+      margin-top: 12px; padding: 8px 10px; border-radius: 8px; background: #f1f5f9;
+      font-size: 12px; color: var(--muted);
     }
-    .zoom-hint b { color: var(--ink); font-weight: 600; }
-    .load-error {
-      margin-top: 10px; padding: 8px 10px; border-radius: 7px;
-      background: #fdecec; color: #8a1c1c; font-size: 12px; display: none;
-    }
+    .hint b { color: var(--ink); font-weight: 600; }
+    .load-error { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: #fdecec; color: #8a1c1c; font-size: 12px; }
 
-    /* ---------- Leaflet control polish ---------- */
-    .leaflet-control-layers {
-      border: none !important; border-radius: var(--radius) !important;
-      box-shadow: var(--shadow) !important; font-size: 12.5px;
+    /* detail views */
+    .back {
+      border: 0; background: transparent; color: #2F6FAE; cursor: pointer; padding: 4px 0; margin-top: 8px;
+      font-size: 12.5px; font-weight: 550;
     }
-    .leaflet-control-layers-expanded { padding: 10px 12px 10px 10px; }
-    .leaflet-control-layers-separator { margin: 6px -12px 6px -10px; }
-    .leaflet-bar { border: none !important; box-shadow: var(--shadow) !important; border-radius: 8px !important; overflow: hidden; }
-    .leaflet-bar a { color: var(--ink); }
-
-    /* ---------- Popups & tooltips ---------- */
-    .leaflet-popup-content-wrapper { border-radius: var(--radius); box-shadow: var(--shadow); }
-    .leaflet-popup-content { margin: 12px 14px; font-size: 12.5px; line-height: 1.45; min-width: 230px; }
-    .pp-name { font-size: 14px; font-weight: 650; margin: 0 0 2px; }
-    .pp-tag {
+    .back:hover { text-decoration: underline; }
+    .d-title { font-size: 16px; font-weight: 680; margin: 6px 0 2px; line-height: 1.25; }
+    .d-meta { color: var(--muted); font-size: 12.5px; }
+    .tag {
       display: inline-block; font-size: 11px; font-weight: 600; color: #fff;
-      padding: 1px 7px; border-radius: 999px; margin: 2px 0 8px;
+      padding: 1px 8px; border-radius: 999px; vertical-align: 2px; margin-left: 4px;
     }
-    .pp-shared { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 6px; font-weight: 600; }
-    .pp-school + .pp-school { border-top: 1px solid #e5e7eb; margin-top: 8px; padding-top: 8px; }
-    .pp-table { border-collapse: collapse; width: 100%; }
-    .pp-table td { padding: 2px 0; vertical-align: top; }
-    .pp-table td:first-child { color: var(--muted); padding-right: 10px; white-space: nowrap; }
-    .pp-foot { margin-top: 8px; padding-top: 6px; border-top: 1px solid #e5e7eb; font-size: 11px; color: var(--muted); }
-    .leaflet-tooltip.school-tip {
-      font-size: 12px; font-weight: 600; border: none; border-radius: 6px;
-      box-shadow: 0 1px 6px rgba(0,0,0,.2); padding: 3px 8px;
+    .card { border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; }
+    .card + .card { margin-top: 6px; }
+    .row-btn {
+      display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
+      border: 0; background: transparent; padding: 5px 6px; margin: 0 -6px; border-radius: 7px; cursor: pointer;
     }
+    .row-btn:hover { background: #f1f5f9; }
+    .row-btn .main { flex: 1; min-width: 0; }
+    .row-btn .main .t { font-weight: 560; }
+    .row-btn .main .s { font-size: 11.5px; color: var(--muted); }
+    .row-btn .dist { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .agency { font-size: 12px; color: var(--muted); margin: 2px 0 2px; }
+    .agency b { color: var(--ink); font-weight: 600; }
+    .group + .group { margin-top: 10px; }
+    .flag { margin-top: 10px; padding: 7px 9px; border-radius: 8px; background: #fff6e5; color: #7a4b00; font-size: 12px; }
+    .assign { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 10px; align-items: center; }
+    .assign .g { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+    .assign .row-btn { grid-column: 2 / 4; }
+    .assign .plain { grid-column: 2 / 4; padding: 5px 0; }
+    .muted { color: var(--muted); }
+
+    /* small icon chips used in the panel (same look as map markers) */
+    .ic { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+    .ic svg { width: 12px; height: 12px; fill: #fff; }
+    .ic.fire { background: var(--fire); }
+    .ic.police { background: var(--police); }
+    .ic.hospital { background: var(--hospital); border-radius: 6px; }
+
+    /* ---------- Map markers ---------- */
+    .resp {
+      width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+      border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4);
+    }
+    .resp svg { width: 13px; height: 13px; fill: #fff; }
+    .resp.fire { background: var(--fire); }
+    .resp.police { background: var(--police); }
+    .resp.hospital { background: var(--hospital); border-radius: 7px; }
+    .resp.temp { opacity: .8; border-style: dashed; }
+    .addr-pin {
+      width: 30px; height: 30px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+      background: var(--ink); border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4);
+      display: grid; place-items: center;
+    }
+    .addr-pin svg { width: 14px; height: 14px; fill: #fff; transform: rotate(45deg); }
+    .zone-label {
+      font-size: 11.5px; font-weight: 700; letter-spacing: .2px; white-space: nowrap;
+      text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff; pointer-events: none;
+      transform: translate(-50%, -50%); display: inline-block;
+    }
+    .school-point { filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
 
     /* Mute the busy OSM colors a bit so the school layers stand out.
        Delete this rule for the stock OSM look. */
     .basemap-streets { filter: saturate(0.55) brightness(1.03); }
 
-    /* subtle lift on point markers */
-    .school-point { filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+    /* ---------- Leaflet control polish ---------- */
+    .leaflet-control-layers { border: none !important; border-radius: var(--radius) !important; box-shadow: var(--shadow) !important; font-size: 12.5px; }
+    .leaflet-control-layers-expanded { padding: 10px 12px 10px 10px; }
+    .leaflet-control-layers-separator { margin: 6px -12px 6px -10px; }
+    .leaflet-bar { border: none !important; box-shadow: var(--shadow) !important; border-radius: 8px !important; overflow: hidden; }
+    .leaflet-bar a { color: var(--ink); }
+    .leaflet-popup-content-wrapper { border-radius: var(--radius); box-shadow: var(--shadow); }
+    .leaflet-popup-content { margin: 12px 14px; font-size: 12.5px; line-height: 1.45; min-width: 220px; }
+    .pp-name { font-size: 14px; font-weight: 650; margin: 0 0 4px; }
+    .pp-table { border-collapse: collapse; width: 100%; margin-top: 4px; }
+    .pp-table td { padding: 2px 0; vertical-align: top; }
+    .pp-table td:first-child { color: var(--muted); padding-right: 10px; white-space: nowrap; }
+    .pp-note { margin-top: 8px; padding: 6px 8px; border-radius: 6px; background: #fff6e5; color: #7a4b00; font-size: 11.5px; }
+    .pp-foot { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); }
+    .leaflet-tooltip.school-tip { font-size: 12px; font-weight: 600; border: none; border-radius: 6px; box-shadow: 0 1px 6px rgba(0,0,0,.2); padding: 3px 8px; }
 
-    @media (max-width: 600px) {
-      .info-panel { width: 210px; padding: 10px 12px; }
-      .info-panel .legend-group-zoomed { display: none; }
+    @media (max-width: 640px) {
+      #panel { max-height: 46vh; width: calc(100vw - 70px); }
+      .p-head { padding: 10px 12px 8px; }
+      #p-body { padding: 2px 12px 10px; }
     }
   </style>
 </head>
 <body>
   <div id="map"></div>
+
+  <aside id="panel">
+    <div class="p-head">
+      <h1>Kildeer Countryside CCSD 96</h1>
+      <div class="sub">Schools, attendance &amp; emergency response</div>
+      <div class="search">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>
+        <input id="search" type="text" placeholder="Find an address…" autocomplete="off" spellcheck="false" />
+        <button class="clear" id="search-clear" title="Clear">×</button>
+        <ul id="results"></ul>
+      </div>
+    </div>
+    <div id="p-body"></div>
+  </aside>
 
   <script>
     // ---------------------------------------------------------------
@@ -121,16 +226,21 @@
       points: "data/D96_School_Points.geojson",
       footprints: "data/D96_School_Footprints.geojson",
       parcels: "data/D96_School_Parcels.geojson",
+      stations: "data/D96_fire_police_stations.geojson",
+      hospitals: "data/D96_relevant_hospitals.geojson",
+      zonesElem: "data/KCSD96_zones_elementary.geojson",
+      zonesMiddle: "data/KCSD96_zones_middle.geojson",
+      // Compact version of KCSD96_addresses_tagged.geojson, used for address search.
+      lookup: "data/KCSD96_address_lookup.json",
     };
 
-    // Zoom rules: points when zoomed out, footprints when zoomed in.
     const ZOOM = {
-      pointsMax: 14,     // points shown at zoom <= 14
-      footprintsMin: 15, // footprints shown at zoom >= 15
-      parcelsMin: 14,    // parcels (campus grounds) shown at zoom >= 14
+      pointsMax: 14,     // school points at zoom <= 14
+      footprintsMin: 15, // footprints at zoom >= 15
+      parcelsMin: 14,    // parcels at zoom >= 14
+      zoneLabelsMax: 14, // zone labels hidden once footprints take over
     };
 
-    // One color per school level, used across all three layers.
     const LEVELS = {
       "Early Learning":  { color: "#E0912F", dark: "#9A5D12" },
       "Elementary":      { color: "#2F7FC1", dark: "#1B4F7A" },
@@ -139,31 +249,19 @@
     };
     const levelStyle = (lvl) => LEVELS[lvl] || { color: "#6B7280", dark: "#374151" };
 
-    // ---------------------------------------------------------------
-    // Map + basemaps
-    // ---------------------------------------------------------------
-    const map = L.map("map", { zoomControl: false, maxZoom: 20, minZoom: 10 })
-      .setView([42.19, -87.99], 13);
-    L.control.zoom({ position: "bottomright" }).addTo(map);
-    L.control.scale({ position: "bottomleft", imperial: true, metric: false }).addTo(map);
+    // One soft color per attendance zone (keyed by school code).
+    const ZONE_COLORS = {
+      CM: "#E0B55E", IH: "#6FA8DC", KC: "#93C47D", P: "#E58FA8", // elementary
+      TG: "#F0A06A", WL: "#5FB3A8",                               // middle
+    };
 
-    const streets = L.tileLayer(BASEMAP.url, {
-      attribution: BASEMAP.attribution,
-      maxNativeZoom: 19, // OSM tiles go to 19; Leaflet upscales to 20
-      maxZoom: 20,
-      className: "basemap-streets",
-    }).addTo(map);
-
-    const aerial = L.tileLayer(AERIAL.url, {
-      attribution: AERIAL.attribution,
-      maxNativeZoom: 16, // service is cached to level 16; Leaflet upscales beyond that
-      maxZoom: 20,
-    });
-
-    // Draw order: parcels under footprints under points.
-    map.createPane("parcels").style.zIndex = 410;
-    map.createPane("footprints").style.zIndex = 420;
-    map.createPane("points").style.zIndex = 430;
+    const RESP = {
+      fire:     { label: "Fire / EMS", color: "#D9472B", icon: "M12 2.5c.6 2.6-.9 4.2-1.9 5.6-.9 1.2-1.4 2.2-.9 3.5.4 1 1.4 1.6 2.4 1.4 1.5-.3 2.1-1.9 1.6-3.6 1.9 1.3 3.3 3.5 3.3 6a6.5 6.5 0 0 1-13 0c0-3.3 2.1-5.6 3.9-7.4 1.6-1.6 3-3.1 2.6-5.5z" },
+      police:   { label: "Police",     color: "#22406A", icon: "M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z" },
+      hospital: { label: "Hospital",   color: "#0E8F6E", icon: "M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z" },
+    };
+    const HOME_ICON = "M12 3 3 10.5V21h6.5v-6h5v6H21V10.5z";
+    const NEAREST_HOSPITALS = 3;
 
     // ---------------------------------------------------------------
     // Helpers
@@ -171,10 +269,158 @@
     const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const has = (v) => v !== null && v !== undefined && v !== "" && v !== "None";
+    const fmt = (n) => Number(n).toLocaleString();
+    const svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
 
-    // Some schools share a building or parcel (Country Meadows + Woodlawn,
-    // Ivy Hall + District Office). Those come in as duplicate geometries, so
-    // merge them into one feature that remembers every school on it.
+    function shade(hex, amt = 0.45) { // mix toward black
+      const n = parseInt(hex.slice(1), 16);
+      const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v * (1 - amt)));
+      return "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
+    }
+
+    function miles(a, b) { // straight-line distance
+      const R = 3958.8, toR = Math.PI / 180;
+      const dLat = (b.lat - a.lat) * toR, dLng = (b.lng - a.lng) * toR;
+      const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * toR) * Math.cos(b.lat * toR) * Math.sin(dLng / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(h));
+    }
+    const mi = (d) => `${d < 10 ? d.toFixed(1) : Math.round(d)} mi`;
+    const shortName = (n) => n.replace(/\s+(Elementary|Middle)( School)?$/i, "").replace(/ Early Learning Center$/, " ELC");
+
+    // Label point inside a (multi)polygon: grid-search the largest part for the
+    // point farthest from any edge, so labels never land outside an odd shape.
+    function labelPoint(geom) {
+      const polys = geom.type === "Polygon" ? [geom.coordinates] : geom.coordinates;
+      const ringArea = (r) => Math.abs(r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
+      const poly = polys.reduce((a, b) => (ringArea(b[0]) > ringArea(a[0]) ? b : a));
+      const kx = Math.cos((poly[0][0][1] * Math.PI) / 180);
+      const inRing = (x, y, r) => {
+        let ins = false;
+        for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+          const [xi, yi] = r[i], [xj, yj] = r[j];
+          if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) ins = !ins;
+        }
+        return ins;
+      };
+      const segDist = (x, y, a, b) => {
+        const ax = a[0] * kx, ay = a[1], bx = b[0] * kx, by = b[1], px = x * kx;
+        const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy;
+        const t = l ? Math.max(0, Math.min(1, ((px - ax) * dx + (y - ay) * dy) / l)) : 0;
+        return Math.hypot(px - (ax + t * dx), y - (ay + t * dy));
+      };
+      const xs = poly[0].map((p) => p[0]), ys = poly[0].map((p) => p[1]);
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      let best = null, bestD = -1;
+      const N = 40;
+      for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
+        const x = x0 + ((x1 - x0) * i) / N, y = y0 + ((y1 - y0) * j) / N;
+        if (!inRing(x, y, poly[0]) || poly.slice(1).some((h) => inRing(x, y, h))) continue;
+        let d = Infinity;
+        for (const r of poly) for (let k = 0; k < r.length - 1; k++) d = Math.min(d, segDist(x, y, r[k], r[k + 1]));
+        if (d > bestD) { bestD = d; best = [y, x]; }
+      }
+      return best || [(y0 + y1) / 2, (x0 + x1) / 2];
+    }
+
+    // ---------------------------------------------------------------
+    // Map + basemaps
+    // ---------------------------------------------------------------
+    const map = L.map("map", { zoomControl: false, maxZoom: 20, minZoom: 9 }).setView([42.19, -87.99], 13);
+    L.control.zoom({ position: "bottomright" }).addTo(map);
+    L.control.scale({ position: "bottomleft", imperial: true, metric: false }).addTo(map);
+
+    const streets = L.tileLayer(BASEMAP.url, {
+      attribution: BASEMAP.attribution, maxNativeZoom: 19, maxZoom: 20, className: "basemap-streets",
+    }).addTo(map);
+    const aerial = L.tileLayer(AERIAL.url, {
+      attribution: AERIAL.attribution, maxNativeZoom: 16, maxZoom: 20, // service is cached to level 16
+    });
+
+    // Draw order, bottom to top.
+    [["zones", 405], ["parcels", 410], ["footprints", 420], ["links", 425], ["points", 430], ["labels", 435], ["responders", 440], ["pin", 450]]
+      .forEach(([name, z]) => (map.createPane(name).style.zIndex = z));
+    map.getPane("labels").style.pointerEvents = "none";
+
+    // ---------------------------------------------------------------
+    // State
+    // ---------------------------------------------------------------
+    const S = {
+      schools: {},          // sch_id -> { p: props, latlng }
+      zoneInfo: {},         // code -> zone props (+ kind)
+      zoneLayers: { elem: {}, middle: {} },
+      zoneGroups: { elem: L.layerGroup(), middle: L.layerGroup() },
+      zoneLabels: { elem: L.layerGroup(), middle: L.layerGroup() },
+      zoneMode: "elem",     // "elem" | "middle" | "off"
+      responders: [],       // { kind, p, latlng, marker }
+      selected: null,       // { type: "school", id } | { type: "address", row }
+      selLayer: L.layerGroup().addTo(map),
+      selMarkers: [],
+      lookup: null,
+      content: {},
+    };
+
+    // ---------------------------------------------------------------
+    // Zone styling
+    // ---------------------------------------------------------------
+    function highlightedZone() {
+      const sel = S.selected;
+      if (!sel) return null;
+      if (sel.type === "school") return S.zoneInfo[sel.id] ? sel.id : null;
+      return S.zoneMode === "middle" ? sel.row.m : sel.row.e;
+    }
+
+    function zoneStyle(code) {
+      const z = map.getZoom(), near = z >= ZOOM.footprintsMin;
+      const hl = highlightedZone();
+      const base = near ? 0.10 : 0.26;
+      let fillOpacity = base, weight = 1.5, color = "#ffffff", opacity = 0.95;
+      if (hl) {
+        if (code === hl) { fillOpacity = near ? 0.18 : 0.4; weight = 3; color = shade(ZONE_COLORS[code], 0.35); }
+        else fillOpacity = near ? 0.05 : 0.1;
+      }
+      return { pane: "zones", fillColor: ZONE_COLORS[code] || "#999", fillOpacity, color, weight, opacity };
+    }
+
+    function restyleZones() {
+      for (const kind of ["elem", "middle"]) for (const [code, layer] of Object.entries(S.zoneLayers[kind])) layer.setStyle(zoneStyle(code));
+    }
+
+    function setZoneMode(mode) {
+      S.zoneMode = mode;
+      for (const kind of ["elem", "middle"]) {
+        const on = kind === mode;
+        on ? S.zoneGroups[kind].addTo(map) : map.removeLayer(S.zoneGroups[kind]);
+        on && map.getZoom() <= ZOOM.zoneLabelsMax ? S.zoneLabels[kind].addTo(map) : map.removeLayer(S.zoneLabels[kind]);
+      }
+      restyleZones();
+      if (S.selected?.type === "address") drawAddressLinks();
+      renderPanel();
+    }
+
+    function buildZones(fc, kind) {
+      const group = S.zoneGroups[kind];
+      for (const f of fc.features) {
+        const p = f.properties, code = kind === "elem" ? p.elem_code : p.middle_code;
+        S.zoneInfo[code] = { ...p, code, kind };
+        const layer = L.geoJSON(f, { style: () => zoneStyle(code) });
+        layer.bindTooltip(`${esc(p.school)} zone · ${fmt(p.addresses)} addresses`, { className: "school-tip", sticky: true });
+        layer.on("click", () => selectSchool(code));
+        layer.on("mouseover", () => !highlightedZone() && layer.setStyle({ fillOpacity: map.getZoom() >= ZOOM.footprintsMin ? 0.16 : 0.36 }));
+        layer.on("mouseout", () => layer.setStyle(zoneStyle(code)));
+        group.addLayer(layer);
+        S.zoneLayers[kind][code] = layer;
+        const ll = labelPoint(f.geometry);
+        L.marker(ll, {
+          pane: "labels", interactive: false, keyboard: false,
+          icon: L.divIcon({ className: "", iconSize: null, html: `<span class="zone-label" style="color:${shade(ZONE_COLORS[code], 0.5)}">${esc(shortName(p.school))}</span>` }),
+        }).addTo(S.zoneLabels[kind]);
+      }
+    }
+
+    // ---------------------------------------------------------------
+    // School layers (points / footprints / parcels)
+    // ---------------------------------------------------------------
+    // Shared buildings/parcels arrive as duplicate geometries; merge them.
     function mergeSharedGeometries(fc) {
       const byGeom = new Map();
       for (const f of fc.features) {
@@ -184,207 +430,491 @@
       }
       return { type: "FeatureCollection", features: [...byGeom.values()] };
     }
+    const schoolsOf = (props) => props._schools || [props];
+    const isSelectedSchool = (props) => S.selected?.type === "school" && schoolsOf(props).some((s) => s.sch_id === S.selected.id);
 
-    function schoolBlock(p) {
-      const lvl = levelStyle(p.sch_level);
-      const rows = [];
-      if (has(p.grades)) rows.push(["Grades", esc(p.grades)]);
-      if (has(p.enroll)) rows.push(["Enrollment", `${Number(p.enroll).toLocaleString()}${has(p.enr_year) ? ` <span style="color:var(--muted)">(${esc(p.enr_year)})</span>` : ""}`]);
-      rows.push(["Address", `${esc(p.address)}<br>${esc(p.city)}, ${esc(p.state)} ${esc(p.zip)}`]);
-      if (has(p.phone)) rows.push(["Phone", esc(p.phone)]);
-      if (has(p.website)) rows.push(["Website", `<a href="${esc(p.website)}" target="_blank" rel="noopener">${esc(p.website.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</a>`]);
-      if (has(p.police)) rows.push(["Police", esc(p.police)]);
-      if (has(p.fire_dist)) rows.push(["Fire", esc(p.fire_dist)]);
-      return `
-        <div class="pp-school">
-          <div class="pp-name">${esc(p.sch_name)}</div>
-          <span class="pp-tag" style="background:${lvl.color}">${esc(p.sch_level)}</span>
-          <table class="pp-table">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>
-        </div>`;
+    function bindSchoolInteraction(feature, layer) {
+      layer.bindTooltip(schoolsOf(feature.properties).map((s) => esc(s.sch_name)).join(" + "), {
+        className: "school-tip", direction: "top", sticky: feature.geometry.type !== "Point", offset: [0, -8],
+      });
+      layer.on("click", (e) => { L.DomEvent.stopPropagation(e); selectSchool(feature.properties.sch_id); });
     }
 
-    function popupHtml(props) {
-      const schools = props._schools || [props];
-      const shared = schools.length > 1
-        ? `<div class="pp-shared">Shared ${props.feat_type === "Parcel" ? "parcel" : "building"}</div>` : "";
-      const foot = [];
-      if (has(props.feat_desc)) foot.push(esc(props.feat_desc));
-      if (has(props.area_sqft)) foot.push(`${Math.round(props.area_sqft).toLocaleString()} sq ft`);
-      if (has(props.pin) && props.feat_type === "Parcel") foot.push(`PIN ${esc(props.pin)}`);
-      return `${shared}${schools.map(schoolBlock).join("")}
-        <div class="pp-foot">${esc(props.feat_type)}${foot.length ? " · " + foot.join(" · ") : ""}</div>`;
-    }
-
-    function tooltipText(props) {
-      return (props._schools || [props]).map((s) => esc(s.sch_name)).join(" + ");
-    }
-
-    function bindInfo(feature, layer) {
-      layer.bindPopup(popupHtml(feature.properties), { maxWidth: 320 });
-      layer.bindTooltip(tooltipText(feature.properties), { className: "school-tip", direction: "top", sticky: feature.geometry.type !== "Point", offset: [0, -8] });
-    }
-
-    // ---------------------------------------------------------------
-    // Layer builders
-    // ---------------------------------------------------------------
     function buildPoints(fc) {
       return L.geoJSON(fc, {
-        pane: "points",
         pointToLayer: (f, latlng) => {
           const s = levelStyle(f.properties.sch_level);
-          const isOffice = f.properties.fac_type === "Administration";
-          return L.circleMarker(latlng, {
-            pane: "points",
-            radius: isOffice ? 6 : 8,
-            color: "#fff", weight: 2.5,
-            fillColor: s.color, fillOpacity: 1,
-            className: "school-point",
-          });
+          const r = f.properties.fac_type === "Administration" ? 6 : 8;
+          return L.circleMarker(latlng, { pane: "points", radius: r, color: "#fff", weight: 2.5, fillColor: s.color, fillOpacity: 1, className: "school-point", _r: r });
         },
         onEachFeature: (f, layer) => {
-          bindInfo(f, layer);
-          layer.on("mouseover", () => layer.setRadius(layer.options.radius + 2));
-          layer.on("mouseout", () => layer.setRadius(layer.options.radius - 2));
+          bindSchoolInteraction(f, layer);
+          layer.on("mouseover", () => layer.setRadius(layer.options._r + 2));
+          layer.on("mouseout", () => layer.setRadius(layer.options._r));
         },
       });
     }
 
-    function buildFootprints(fc) {
-      const base = (f) => {
-        const s = levelStyle(f.properties.sch_level);
-        return { pane: "footprints", color: s.dark, weight: 1.5, fillColor: s.color, fillOpacity: 0.6 };
-      };
-      return L.geoJSON(fc, {
-        style: base,
-        onEachFeature: (f, layer) => {
-          bindInfo(f, layer);
-          layer.on("mouseover", () => layer.setStyle({ weight: 3, fillOpacity: 0.8 }));
-          layer.on("mouseout", () => layer.setStyle(base(f)));
-        },
-      });
-    }
-
-    function buildParcels(fc) {
-      const base = (f) => {
-        const s = levelStyle(f.properties.sch_level);
-        const adjacent = /^Adjacent/i.test(f.properties.feat_desc || "");
-        return {
-          pane: "parcels", color: s.dark, weight: 1.5, opacity: 0.85,
-          dashArray: adjacent ? "2 4" : "6 4",
-          fillColor: s.color, fillOpacity: adjacent ? 0.04 : 0.12,
-        };
-      };
-      return L.geoJSON(fc, {
-        style: base,
-        onEachFeature: (f, layer) => {
-          bindInfo(f, layer);
-          layer.on("mouseover", () => layer.setStyle({ weight: 2.5, fillOpacity: 0.22 }));
-          layer.on("mouseout", () => layer.setStyle(base(f)));
-        },
-      });
-    }
-
-    // ---------------------------------------------------------------
-    // Zoom-aware overlays.
-    // Each overlay is a group the layer control toggles; the GeoJSON inside
-    // is only attached while the zoom is in range. So a layer can be "on"
-    // in the control but hidden until you zoom to the right scale.
-    // ---------------------------------------------------------------
-    const groups = {
-      points: L.layerGroup(),
-      footprints: L.layerGroup(),
-      parcels: L.layerGroup(),
+    const footprintStyle = (f) => {
+      const s = levelStyle(f.properties.sch_level), sel = isSelectedSchool(f.properties);
+      return { pane: "footprints", color: sel ? "#111827" : s.dark, weight: sel ? 3 : 1.5, fillColor: s.color, fillOpacity: sel ? 0.8 : 0.6 };
     };
-    const content = {};
+    function buildFootprints(fc) {
+      return L.geoJSON(fc, {
+        style: footprintStyle,
+        onEachFeature: (f, layer) => {
+          bindSchoolInteraction(f, layer);
+          layer.on("mouseover", () => layer.setStyle({ weight: 3, fillOpacity: 0.8 }));
+          layer.on("mouseout", () => layer.setStyle(footprintStyle(f)));
+        },
+      });
+    }
+
+    const parcelStyle = (f) => {
+      const s = levelStyle(f.properties.sch_level), adjacent = /^Adjacent/i.test(f.properties.feat_desc || "");
+      return { pane: "parcels", color: s.dark, weight: 1.5, opacity: 0.85, dashArray: adjacent ? "2 4" : "6 4", fillColor: s.color, fillOpacity: adjacent ? 0.04 : 0.12 };
+    };
+    function buildParcels(fc) {
+      return L.geoJSON(fc, {
+        style: parcelStyle,
+        onEachFeature: (f, layer) => {
+          bindSchoolInteraction(f, layer);
+          layer.on("mouseover", () => layer.setStyle({ weight: 2.5, fillOpacity: 0.22 }));
+          layer.on("mouseout", () => layer.setStyle(parcelStyle(f)));
+        },
+      });
+    }
+
+    // Each school overlay is a group the layer control toggles; its content is
+    // only attached while the zoom is in range.
+    const groups = { points: L.layerGroup(), footprints: L.layerGroup(), parcels: L.layerGroup() };
     const visibleAt = {
       points: (z) => z <= ZOOM.pointsMax,
       footprints: (z) => z >= ZOOM.footprintsMin,
       parcels: (z) => z >= ZOOM.parcelsMin,
     };
-
     function applyZoomRules() {
       const z = map.getZoom();
       for (const key of Object.keys(groups)) {
-        const layer = content[key];
+        const layer = S.content[key];
         if (!layer) continue;
-        const show = visibleAt[key](z);
-        const attached = groups[key].hasLayer(layer);
+        const show = visibleAt[key](z), attached = groups[key].hasLayer(layer);
         if (show && !attached) groups[key].addLayer(layer);
         if (!show && attached) groups[key].removeLayer(layer);
       }
+      const lbl = S.zoneLabels[S.zoneMode];
+      if (lbl) (z <= ZOOM.zoneLabelsMax ? lbl.addTo(map) : map.removeLayer(lbl));
+      restyleZones();
       const hint = document.getElementById("zoom-hint");
-      if (hint) {
-        hint.innerHTML = z <= ZOOM.pointsMax
-          ? "Zoom in to see <b>building footprints</b> and <b>campus parcels</b>."
-          : "Showing building footprints. Zoom out to see <b>school locations</b>.";
-      }
+      if (hint) hint.innerHTML = z <= ZOOM.pointsMax
+        ? "Click any <b>school</b> to see its fire, police and hospital coverage. Zoom in for building footprints."
+        : "Showing building footprints. Click a building for its emergency coverage.";
     }
     map.on("zoomend", applyZoomRules);
-
     Object.values(groups).forEach((g) => g.addTo(map));
 
+    // ---------------------------------------------------------------
+    // Responders (fire, police, hospitals)
+    // ---------------------------------------------------------------
+    const allStations = L.layerGroup(), allHospitals = L.layerGroup();
+
+    function respIcon(kind, temp) {
+      return L.divIcon({ className: "", html: `<div class="resp ${kind}${temp ? " temp" : ""}">${svg(RESP[kind].icon)}</div>`, iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -12] });
+    }
+
+    function responderPopup(r) {
+      const p = r.p, rows = [];
+      const addr = `${esc(p.address)}<br>${esc(p.city)}, ${esc(p.state)} ${esc(p.zip)}`;
+      let title, sub;
+      if (r.kind === "hospital") {
+        title = p.name;
+        sub = [p.trauma_level && `${p.trauma_level} trauma center`, p.peds_level_desc].filter(Boolean).join(" · ");
+        rows.push(["Address", addr]);
+        if (has(p.phone)) rows.push(["Phone", esc(p.phone)]);
+        if (has(p.url)) rows.push(["Website", `<a href="${esc(p.url)}" target="_blank" rel="noopener">Hospital site</a>`]);
+      } else {
+        title = p.station_name;
+        sub = `${p.feature_kind} · ${p.agency}`;
+        rows.push(["Address", addr]);
+        if (has(p.dispatch_center)) rows.push(["Dispatch", esc(p.dispatch_center)]);
+        if (has(p.serves_schools)) rows.push(["Serves", esc(p.serves_schools.replace(/;\s*/g, ", "))]);
+        if (has(p.phone)) rows.push(["Phone", esc(p.phone)]);
+        if (has(p.url)) rows.push(["Website", `<a href="${esc(p.url)}" target="_blank" rel="noopener">Agency site</a>`]);
+      }
+      const note = [p.status, p.notes].filter(has).map(esc).join("<br>");
+      return `<div class="pp-name">${esc(title)}</div><div class="muted">${esc(sub)}</div>
+        <table class="pp-table">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>
+        ${note ? `<div class="pp-note">${note}</div>` : ""}
+        <div class="pp-foot">Source: ${esc(p.source || "")}${has(p.source_date) ? ` (${esc(p.source_date)})` : ""}</div>`;
+    }
+
+    function buildResponders(stations, hospitals) {
+      for (const f of stations.features) {
+        const kind = f.properties.agency_type === "Law Enforcement" ? "police" : "fire";
+        S.responders.push({ kind, p: f.properties, latlng: L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]), temp: /temporary/i.test(f.properties.feature_kind || "") });
+      }
+      for (const f of hospitals.features) {
+        S.responders.push({ kind: "hospital", p: f.properties, latlng: L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]) });
+      }
+      for (const r of S.responders) {
+        L.marker(r.latlng, { pane: "responders", icon: respIcon(r.kind, r.temp), title: r.p.station_name || r.p.name })
+          .bindPopup(responderPopup(r), { maxWidth: 300 })
+          .addTo(r.kind === "hospital" ? allHospitals : allStations);
+      }
+    }
+
+    const normAgency = (s) => String(s || "").replace(/\s*\(.*?\)\s*$/, "").trim().toLowerCase();
+    function respondersFor(id) {
+      const s = S.schools[id];
+      const withDist = (r) => ({ ...r, d: miles(s.latlng, r.latlng) });
+      const byDist = (a, b) => (!!a.temp - !!b.temp) || a.d - b.d; // temporary sites last
+      return {
+        fire: S.responders.filter((r) => r.kind === "fire" && normAgency(r.p.agency) === normAgency(s.p.fire_dist)).map(withDist).sort(byDist),
+        police: S.responders.filter((r) => r.kind === "police" && normAgency(r.p.agency) === normAgency(s.p.police)).map(withDist).sort(byDist),
+        hospital: S.responders.filter((r) => r.kind === "hospital").map(withDist).sort(byDist).slice(0, NEAREST_HOSPITALS),
+      };
+    }
+
+    // ---------------------------------------------------------------
+    // Selection
+    // ---------------------------------------------------------------
+    function fitWithPanel(latlngs, maxZoom = 15) {
+      const panel = document.getElementById("panel").getBoundingClientRect();
+      const wide = panel.width < window.innerWidth * 0.6;
+      map.fitBounds(L.latLngBounds(latlngs), {
+        paddingTopLeft: wide ? [panel.right + 30, 40] : [30, panel.bottom + 30],
+        paddingBottomRight: [60, 40], maxZoom,
+      });
+    }
+
+    function clearSelection(render = true) {
+      if (S.selected?.type === "address") clearSearch();
+      S.selected = null;
+      S.selLayer.clearLayers();
+      S.selMarkers = [];
+      S.content.footprints?.setStyle(footprintStyle);
+      restyleZones();
+      if (render) renderPanel();
+    }
+
+    function selectSchool(id) {
+      if (!S.schools[id]) return;
+      clearSelection(false);
+      S.selected = { type: "school", id };
+      const s = S.schools[id], R = respondersFor(id);
+
+      const zone = S.zoneInfo[id];
+      if (zone && S.zoneMode !== zone.kind) setZoneMode(zone.kind);
+
+      // ring around the school + lines/markers to its responders
+      L.circleMarker(s.latlng, { pane: "points", radius: 15, fill: false, color: levelStyle(s.p.sch_level).color, weight: 3, opacity: 0.9, interactive: false }).addTo(S.selLayer);
+      for (const kind of ["fire", "police", "hospital"]) {
+        for (const r of R[kind]) {
+          L.polyline([s.latlng, r.latlng], { pane: "links", color: RESP[kind].color, weight: 2, opacity: 0.75, dashArray: "5 6", interactive: false }).addTo(S.selLayer);
+          const m = L.marker(r.latlng, { pane: "responders", icon: respIcon(kind, r.temp), zIndexOffset: 1000 })
+            .bindPopup(responderPopup(r), { maxWidth: 300 }).addTo(S.selLayer);
+          S.selMarkers.push({ r, m });
+        }
+      }
+      S.content.footprints?.setStyle(footprintStyle);
+      restyleZones();
+      renderPanel();
+      // frame the school with the nearest of each responder type
+      fitWithPanel([s.latlng, ...["fire", "police", "hospital"].map((k) => R[k][0]?.latlng).filter(Boolean)], 14);
+    }
+
+    function drawAddressLinks() {
+      const sel = S.selected;
+      if (!sel || sel.type !== "address") return;
+      S.selLayer.clearLayers();
+      const row = sel.row, at = L.latLng(row.lat, row.lon);
+      for (const code of [row.e, row.m]) {
+        const s = S.schools[code];
+        if (!s) continue;
+        const active = (S.zoneMode === "middle" ? row.m : row.e) === code;
+        L.polyline([at, s.latlng], { pane: "links", color: shade(ZONE_COLORS[code], 0.25), weight: active ? 3 : 2, opacity: active ? 0.9 : 0.55, dashArray: active ? null : "5 6", interactive: false }).addTo(S.selLayer);
+        L.circleMarker(s.latlng, { pane: "points", radius: 14, fill: false, color: shade(ZONE_COLORS[code], 0.25), weight: 3, opacity: active ? 0.9 : 0.5, interactive: false }).addTo(S.selLayer);
+      }
+      L.marker(at, {
+        pane: "pin", interactive: false,
+        icon: L.divIcon({ className: "", html: `<div class="addr-pin">${svg(HOME_ICON)}</div>`, iconSize: [30, 30], iconAnchor: [15, 34] }),
+      }).addTo(S.selLayer);
+    }
+
+    function selectAddress(row) {
+      clearSelection(false);
+      S.selected = { type: "address", row };
+      if (S.zoneMode === "off") S.zoneMode = "elem";
+      setZoneMode(S.zoneMode); // re-applies zone + renders panel
+      drawAddressLinks();
+      restyleZones();
+      const pts = [L.latLng(row.lat, row.lon), S.schools[row.e]?.latlng, S.schools[row.m]?.latlng].filter(Boolean);
+      fitWithPanel(pts, 15);
+    }
+
+    // ---------------------------------------------------------------
+    // Panel rendering
+    // ---------------------------------------------------------------
+    const body = document.getElementById("p-body");
+
+    function zoneListHtml() {
+      if (S.zoneMode === "off") return `<div class="note">Zones hidden.</div>`;
+      const items = Object.values(S.zoneInfo).filter((z) => z.kind === S.zoneMode)
+        .sort((a, b) => a.school.localeCompare(b.school));
+      return `<div class="zone-list">${items.map((z) => `
+        <button class="zone-item" data-school="${z.code}">
+          <span class="sw-zone" style="background:${ZONE_COLORS[z.code]}"></span>${esc(z.school)}
+          <span class="n">${fmt(z.addresses)}</span>
+        </button>`).join("")}</div>
+        <div class="note">Address counts per zone. Zones are approximate (built from tagged address points).</div>`;
+    }
+
+    function segHtml() {
+      const b = (m, t) => `<button data-mode="${m}" class="${S.zoneMode === m ? "on" : ""}">${t}</button>`;
+      return `<span class="seg">${b("elem", "Elementary")}${b("middle", "Middle")}${b("off", "Off")}</span>`;
+    }
+
+    function homeHtml() {
+      const levels = Object.entries(LEVELS).map(([n, s]) => `<div class="legend-row"><span class="sw-dot" style="background:${s.color}"></span>${n}</div>`).join("");
+      return `
+        <div class="section-title">Attendance zones ${segHtml()}</div>
+        ${zoneListHtml()}
+        <div class="section-title">Schools</div>
+        <div class="legend-grid">${levels}</div>
+        <div class="hint" id="zoom-hint"></div>
+        <div class="load-error" id="load-error" hidden></div>`;
+    }
+
+    function responderRows(list, kind) {
+      return list.map((r, i) => {
+        const p = r.p;
+        const t = kind === "hospital" ? p.name : p.station_name;
+        const s = kind === "hospital"
+          ? [p.trauma_level && `${p.trauma_level} trauma`, p.peds_level && `Peds ${p.peds_level}`].filter(Boolean).join(" · ")
+          : [p.feature_kind, r.temp ? "check status" : ""].filter(Boolean).join(" · ");
+        return `<button class="row-btn" data-resp="${kind}:${i}">
+          <span class="ic ${kind}">${svg(RESP[kind].icon)}</span>
+          <span class="main"><div class="t">${esc(t)}</div><div class="s">${esc(s)}</div></span>
+          <span class="dist">${mi(r.d)}</span></button>`;
+      }).join("");
+    }
+
+    function schoolHtml(id) {
+      const s = S.schools[id], p = s.p, lvl = levelStyle(p.sch_level), R = respondersFor(id);
+      const meta = [has(p.grades) && `Grades ${esc(p.grades)}`, has(p.enroll) && `${fmt(p.enroll)} students (${esc(p.enr_year)})`].filter(Boolean).join(" · ");
+      const shared = p.bldg_shrd === "Y" && S.schools[p.bldg_shrw]
+        ? `<div class="d-meta">Shares a building with <a href="#" data-school="${p.bldg_shrw}">${esc(S.schools[p.bldg_shrw].p.sch_name)}</a></div>` : "";
+
+      // attendance summary
+      let att;
+      const z = S.zoneInfo[id];
+      if (z && z.kind === "elem") {
+        const mid = S.zoneInfo[z.middle_code];
+        att = `<button class="row-btn" data-zonefit="${id}"><span class="sw-zone" style="background:${ZONE_COLORS[id]}"></span>
+          <span class="main"><div class="t">${fmt(z.addresses)} addresses</div><div class="s">${z.area_sq_mi} sq mi · feeds ${esc(mid?.school || z.middle_code)}</div></span></button>`;
+      } else if (z && z.kind === "middle") {
+        const feeders = Object.values(S.zoneInfo).filter((e) => e.kind === "elem" && e.middle_code === id).map((e) => shortName(e.school));
+        att = `<button class="row-btn" data-zonefit="${id}"><span class="sw-zone" style="background:${ZONE_COLORS[id]}"></span>
+          <span class="main"><div class="t">${fmt(z.addresses)} addresses</div><div class="s">${z.area_sq_mi} sq mi · from ${esc(feeders.join(" & "))}</div></span></button>`;
+      } else if (p.sch_level === "Early Learning") {
+        att = `<div class="muted">Serves Pre-K and kindergarten for every address in the district.</div>`;
+      } else {
+        att = `<div class="muted">No attendance zone (administration).</div>`;
+      }
+
+      const group = (kind, title, agency, dispatch, list) => list.length ? `
+        <div class="group">
+          <div class="agency">${title}${has(agency) ? `: <b>${esc(agency)}</b>` : ""}${has(dispatch) ? ` · dispatch ${esc(dispatch)}` : ""}</div>
+          ${responderRows(list, kind)}
+        </div>` : "";
+
+      return `
+        <button class="back" data-action="back">← All schools</button>
+        <div class="d-title">${esc(p.sch_name)} <span class="tag" style="background:${lvl.color}">${esc(p.sch_level)}</span></div>
+        <div class="d-meta">${meta}</div>
+        <div class="d-meta">${esc(p.address)}, ${esc(p.city)}</div>
+        ${shared}
+        <div class="section-title">Attendance</div>
+        ${att}
+        <div class="section-title">Emergency response</div>
+        ${group("fire", "Fire / EMS", p.fire_dist, p.disp_fire, R.fire)}
+        ${group("police", "Police", p.police, p.disp_pol, R.police)}
+        ${group("hospital", "Nearest hospitals", "", "", R.hospital)}
+        <div class="note">Distances are straight-line from the school. Click a row to find it on the map.</div>`;
+    }
+
+    function addressHtml(row) {
+      const line = (grade, code, name) => {
+        const s = code && S.schools[code];
+        const d = s ? `<span class="dist">${mi(miles(L.latLng(row.lat, row.lon), s.latlng))}</span>` : "";
+        const sw = ZONE_COLORS[code] ? `<span class="sw-zone" style="background:${ZONE_COLORS[code]}"></span>` : `<span class="sw-dot" style="background:${levelStyle(s?.p.sch_level).color}"></span>`;
+        return s
+          ? `<span class="g">${grade}</span><button class="row-btn" data-school="${code}">${sw}<span class="main"><div class="t">${esc(name)}</div></span>${d}</button>`
+          : `<span class="g">${grade}</span><div class="plain">${esc(name)}</div>`;
+      };
+      const wg = Object.values(S.schools).find((s) => s.p.sch_level === "Early Learning");
+      return `
+        <button class="back" data-action="back">← All schools</button>
+        <div class="d-title">${esc(row.a)}</div>
+        <div class="d-meta">${esc(row.c)}, IL ${esc(row.z)}</div>
+        <div class="section-title">Assigned schools</div>
+        <div class="assign">
+          ${line("PK–K", wg?.p.sch_id, S.lookup.prek_k)}
+          ${line("1–5", row.e, S.zoneInfo[row.e]?.school || row.e)}
+          ${line("6–8", row.m, S.zoneInfo[row.m]?.school || row.m)}
+          ${line("9–12", null, S.lookup.high_school)}
+        </div>
+        ${row.k ? `<div class="flag">This address is flagged for review in the source data. Confirm the assignment with the district.</div>` : ""}
+        <div class="section-title">Zones ${segHtml()}</div>
+        <div class="note">Assignments come from the district street list (Jan 2021) matched to Lake County address points. Click a school for its emergency coverage.</div>`;
+    }
+
+    function renderPanel() {
+      const sel = S.selected;
+      body.innerHTML = !sel ? homeHtml() : sel.type === "school" ? schoolHtml(sel.id) : addressHtml(sel.row);
+      body.scrollTop = 0;
+      if (!sel) applyZoomRules();
+      if (S.loadError) { const box = document.getElementById("load-error"); if (box) { box.hidden = false; box.innerHTML = S.loadError; } }
+    }
+
+    body.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-mode],[data-school],[data-action],[data-resp],[data-zonefit]");
+      if (!t) return;
+      e.preventDefault();
+      if (t.dataset.mode) return setZoneMode(t.dataset.mode);
+      if (t.dataset.school) return selectSchool(t.dataset.school);
+      if (t.dataset.action === "back") { clearSelection(); return; }
+      if (t.dataset.zonefit) {
+        const layer = S.zoneLayers[S.zoneInfo[t.dataset.zonefit].kind][t.dataset.zonefit];
+        return fitWithPanel([layer.getBounds().getNorthWest(), layer.getBounds().getSouthEast()], 15);
+      }
+      if (t.dataset.resp) {
+        const [kind, i] = t.dataset.resp.split(":");
+        const hit = S.selMarkers.filter((x) => x.r.kind === kind)[Number(i)];
+        if (hit) { map.flyTo(hit.r.latlng, Math.max(map.getZoom(), 15), { duration: 0.8 }); map.once("moveend", () => hit.m.openPopup()); }
+      }
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.selected && document.activeElement !== input) clearSelection(); });
+
+    // ---------------------------------------------------------------
+    // Address search
+    // ---------------------------------------------------------------
+    const input = document.getElementById("search"), list = document.getElementById("results"), clearBtn = document.getElementById("search-clear");
+    let lookupPromise = null, hits = [], active = -1;
+
+    function loadLookup() {
+      lookupPromise ||= fetch(DATA.lookup).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => {
+        j.items = j.rows.map(([a, c, z, lon, lat, e, m, k]) => ({ a, c, z, lon, lat, e, m, k, key: `${a} ${c} ${z}`.toLowerCase() }));
+        S.lookup = j;
+        return j;
+      });
+      return lookupPromise;
+    }
+
+    function search(q) {
+      const toks = q.toLowerCase().replace(/[.,#]/g, " ").split(/\s+/).filter(Boolean);
+      if (!toks.length || !S.lookup) return [];
+      const out = [];
+      for (const it of S.lookup.items) {
+        if (toks.every((t) => it.key.includes(t))) { out.push(it); if (out.length > 400) break; }
+      }
+      const q0 = toks.join(" ");
+      return out.sort((x, y) => (y.key.startsWith(q0) - x.key.startsWith(q0)) || (parseInt(x.a) - parseInt(y.a)) || x.a.localeCompare(y.a)).slice(0, 8);
+    }
+
+    function showResults() {
+      const q = input.value.trim();
+      clearBtn.style.display = q ? "block" : "none";
+      if (!q) { list.style.display = "none"; return; }
+      if (!S.lookup) { list.innerHTML = `<li class="empty">Loading addresses…</li>`; list.style.display = "block"; loadLookup().then(showResults).catch(() => { list.innerHTML = `<li class="empty">Couldn't load the address list.</li>`; }); return; }
+      hits = search(q); active = hits.length ? 0 : -1;
+      list.innerHTML = hits.length
+        ? hits.map((h, i) => `<li data-i="${i}" class="${i === active ? "active" : ""}"><span>${esc(h.a)}</span><span class="where">${esc(h.c)} ${esc(h.z)}</span></li>`).join("")
+        : `<li class="empty">No D96 address matches “${esc(q)}”.</li>`;
+      list.style.display = "block";
+    }
+
+    function clearSearch() {
+      input.value = ""; clearBtn.style.display = "none"; list.style.display = "none"; hits = [];
+    }
+
+    function choose(i) {
+      const h = hits[i];
+      if (!h) return;
+      input.value = h.a;
+      list.style.display = "none";
+      input.blur();
+      selectAddress(h);
+    }
+
+    input.addEventListener("focus", () => { loadLookup().catch(() => {}); if (input.value.trim()) showResults(); });
+    input.addEventListener("input", showResults);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!hits.length) return;
+        active = (active + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length;
+        [...list.children].forEach((li, i) => li.classList.toggle("active", i === active));
+        list.children[active]?.scrollIntoView({ block: "nearest" });
+      } else if (e.key === "Enter") { e.preventDefault(); choose(Math.max(active, 0)); }
+      else if (e.key === "Escape") { list.style.display = "none"; input.blur(); }
+    });
+    list.addEventListener("mousedown", (e) => { const li = e.target.closest("li[data-i]"); if (li) { e.preventDefault(); choose(Number(li.dataset.i)); } });
+    input.addEventListener("blur", () => setTimeout(() => (list.style.display = "none"), 100));
+    clearBtn.addEventListener("click", () => { if (S.selected?.type === "address") clearSelection(); clearSearch(); input.focus(); });
+
+    // ---------------------------------------------------------------
+    // Layer control
+    // ---------------------------------------------------------------
+    const muted = (t) => `<span style='color:var(--muted)'>${t}</span>`;
     L.control.layers(
       { "Streets": streets, "Aerial": aerial },
       {
-        "School locations <span style='color:var(--muted)'>(zoomed out)</span>": groups.points,
-        "Building footprints <span style='color:var(--muted)'>(zoomed in)</span>": groups.footprints,
-        "Campus parcels <span style='color:var(--muted)'>(zoomed in)</span>": groups.parcels,
+        [`School locations ${muted("(zoomed out)")}`]: groups.points,
+        [`Building footprints ${muted("(zoomed in)")}`]: groups.footprints,
+        [`Campus parcels ${muted("(zoomed in)")}`]: groups.parcels,
+        [`All fire &amp; police stations`]: allStations,
+        [`All hospitals`]: allHospitals,
       },
-      { position: "topright", collapsed: window.innerWidth < 600 }
+      { position: "topright", collapsed: window.innerWidth < 900 }
     ).addTo(map);
-
-    // ---------------------------------------------------------------
-    // Info / legend panel
-    // ---------------------------------------------------------------
-    const info = L.control({ position: "topleft" });
-    info.onAdd = () => {
-      const div = L.DomUtil.create("div", "info-panel");
-      const levelRows = Object.entries(LEVELS).map(([name, s]) =>
-        `<div class="legend-row"><span class="sw-dot" style="background:${s.color}"></span>${name}</div>`).join("");
-      div.innerHTML = `
-        <h1>Kildeer Countryside CCSD 96</h1>
-        <div class="sub">School facilities · Buffalo Grove &amp; Long Grove, IL</div>
-        <div class="legend-title">School level</div>
-        ${levelRows}
-        <div class="legend-group-zoomed">
-          <div class="legend-title">Zoomed in</div>
-          <div class="legend-row"><span class="sw-fill" style="background:${LEVELS.Elementary.color};opacity:.75;outline:1.5px solid ${LEVELS.Elementary.dark};outline-offset:-1.5px"></span>Building footprint</div>
-          <div class="legend-row"><span class="sw-parcel"></span>Campus parcel</div>
-        </div>
-        <div class="zoom-hint" id="zoom-hint"></div>
-        <div class="load-error" id="load-error"></div>`;
-      L.DomEvent.disableClickPropagation(div);
-      L.DomEvent.disableScrollPropagation(div);
-      return div;
-    };
-    info.addTo(map);
 
     // ---------------------------------------------------------------
     // Load data
     // ---------------------------------------------------------------
-    const getJson = (url) => fetch(url).then((r) => {
-      if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-      return r.json();
-    });
+    const getJson = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`); return r.json(); });
 
-    Promise.all([getJson(DATA.points), getJson(DATA.footprints), getJson(DATA.parcels)])
-      .then(([pts, fps, pcls]) => {
-        content.points = buildPoints(pts);
-        content.footprints = buildFootprints(mergeSharedGeometries(fps));
-        content.parcels = buildParcels(mergeSharedGeometries(pcls));
+    renderPanel();
+    Promise.all([DATA.points, DATA.footprints, DATA.parcels, DATA.stations, DATA.hospitals, DATA.zonesElem, DATA.zonesMiddle].map(getJson))
+      .then(([pts, fps, pcls, stations, hospitals, zElem, zMid]) => {
+        for (const f of pts.features) {
+          S.schools[f.properties.sch_id] = { p: f.properties, latlng: L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]) };
+        }
+        S.content.points = buildPoints(pts);
+        S.content.footprints = buildFootprints(mergeSharedGeometries(fps));
+        S.content.parcels = buildParcels(mergeSharedGeometries(pcls));
+        buildZones(zElem, "elem");
+        buildZones(zMid, "middle");
+        buildResponders(stations, hospitals);
 
-        const bounds = L.geoJSON(pcls).getBounds().extend(content.points.getBounds());
-        map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+        const bounds = L.latLngBounds([]);
+        Object.values(S.zoneLayers.elem).forEach((l) => bounds.extend(l.getBounds()));
+        bounds.extend(S.content.points.getBounds());
+        const panel = document.getElementById("panel").getBoundingClientRect();
+        const wide = panel.width < window.innerWidth * 0.6;
+        map.fitBounds(bounds, { paddingTopLeft: wide ? [panel.right + 10, 20] : [20, panel.bottom + 10], paddingBottomRight: [20, 20], maxZoom: 14 });
+
+        setZoneMode("elem");
         applyZoomRules();
+        // warm the address list in the background
+        setTimeout(() => loadLookup().catch(() => {}), 1500);
       })
       .catch((err) => {
         console.error(err);
-        const box = document.getElementById("load-error");
-        box.style.display = "block";
-        box.innerHTML = location.protocol === "file:"
+        S.loadError = location.protocol === "file:"
           ? "Couldn't load the data. Browsers block loading files when a page is opened straight from disk. Run a local server in this folder (e.g. <code>python -m http.server</code>) or view it on GitHub Pages."
           : `Couldn't load the data: ${esc(err.message)}`;
-        applyZoomRules();
+        renderPanel();
       });
   </script>
 </body>
