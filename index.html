@@ -61,7 +61,7 @@
       background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow);
     }
     .p-head { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
-    .p-head h1 { font-size: var(--fs-title); margin: 0; font-weight: 650; line-height: 1.3; }
+    .p-head h1 { font-size: var(--fs-title); margin: 0; font-weight: 650; line-height: 1.3; text-wrap: balance; }
     .p-head .sub { font-size: var(--fs-sm); color: var(--muted); margin-top: 2px; }
     #p-body { padding: 2px 16px 14px; overflow-y: auto; }
 
@@ -83,7 +83,22 @@
     #results li { padding: 7px 9px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
     #results li .where { color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
     #results li.active, #results li:hover { background: #eef4fb; }
-    #results li.empty { color: var(--muted); cursor: default; background: none; }
+    #results li.empty { color: var(--muted); cursor: default; background: none; display: block; font-size: var(--fs-sm); }
+    #results li.miss { background: #fff6e5; color: #7a4b00; margin-top: 2px; }
+    #results li.miss b { display: block; font-size: var(--fs); color: #5c3800; margin-bottom: 2px; }
+
+    /* Collapse button: the panel folds down to the title, search and tools */
+    .p-title { display: flex; align-items: flex-start; gap: 8px; }
+    .p-title > div { flex: 1; min-width: 0; }
+    .collapse-btn {
+      flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin: -3px -7px 0 0; padding: 0;
+      border: 0; border-radius: 7px; background: transparent; cursor: pointer; color: var(--muted);
+    }
+    .collapse-btn:hover { background: var(--hover); color: var(--ink); }
+    .collapse-btn svg { width: 18px; height: 18px; fill: currentColor; transition: transform .15s ease; }
+    #panel.collapsed .collapse-btn svg { transform: rotate(180deg); }
+    #panel.collapsed #p-body { display: none; }
+    #panel.collapsed .p-head { border-bottom: 0; }
 
     .seg { display: inline-flex; background: var(--hover); border-radius: 7px; padding: 2px; }
     .seg button { border: 0; background: transparent; padding: 3px 9px; border-radius: 5px; cursor: pointer; font-size: var(--fs-sm); color: var(--muted); font-weight: 550; }
@@ -251,9 +266,29 @@
     #results li.grp { cursor: default; background: none; font-size: var(--fs-sm); color: var(--muted); font-weight: 650; padding: 8px 9px 2px; }
     .pp-actions { margin-top: 8px; display: flex; gap: 14px; }
 
+    /* Short screens (13" laptops, browser zoom): tighter spacing so the home panel
+       fits without scrolling. */
+    @media (max-height: 820px) {
+      .p-head { padding: 10px 14px 8px; }
+      .p-head .sub { display: none; }
+      .search { margin-top: 8px; }
+      .search input { padding-top: 6px; padding-bottom: 6px; }
+      .search .ico { top: 8px; }
+      .search .clear { top: 4px; }
+      .tools { margin-top: 6px; }
+      .tool-btn { padding: 4px 9px; }
+      #p-body { padding: 0 14px 10px; }
+      .section-title { margin: 10px 0 4px; }
+      .row-btn { padding: 3px 6px; }
+      .row-static { padding: 3px 0; }
+      .note { margin-top: 4px; }
+      .hint { margin-top: 8px; padding: 6px 9px; }
+    }
+
     @media (max-width: 640px) {
       #panel { max-height: 46vh; width: calc(100vw - 70px); }
       .p-head { padding: 10px 12px 8px; }
+      .p-head .sub { display: none; }
       #p-body { padding: 2px 12px 10px; }
     }
   </style>
@@ -263,8 +298,12 @@
 
   <aside id="panel">
     <div class="p-head">
-      <h1>Kildeer Countryside School District 96</h1>
-      <div class="sub">Schools, attendance and emergency response</div>
+      <div class="p-title">
+        <div><h1>Kildeer Countryside School District&nbsp;96</h1>
+          <div class="sub">Schools, attendance and emergency response</div></div>
+        <button class="collapse-btn" id="panel-toggle" aria-expanded="true" aria-controls="p-body" title="Hide panel">
+          <svg viewBox="0 0 24 24"><path d="M7.4 15.4 12 10.8l4.6 4.6L18 14l-6-6-6 6z"/></svg></button>
+      </div>
       <div class="search">
         <svg class="ico" viewBox="0 0 24 24"><path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>
         <input id="search" type="text" placeholder="Search a school, facility or address" autocomplete="off" spellcheck="false" />
@@ -838,10 +877,8 @@
 
     function boundariesHtml() {
       if (S.zoneMode === "district") {
-        const b = S.boundary;
-        return `<div class="row-static"><span class="sw-boundary"></span><span class="main">District boundary</span>
-            <span class="muted" style="margin-left:auto">${b ? `${b.area_sq_mi} sq mi` : ""}</span></div>
-          <div class="note">Approximate, built from the attendance zones. Switch to Elementary or Middle to see who goes where.</div>`;
+        return `<div class="row-static"><span class="sw-boundary"></span><span class="main">District boundary</span></div>
+          <div class="note">Switch to Elementary or Middle to see who goes where.</div>`;
       }
       const items = Object.values(S.zoneInfo).filter((z) => z.kind === S.zoneMode)
         .sort((a, b) => schoolName(a.code).localeCompare(schoolName(b.code)));
@@ -962,7 +999,23 @@
         <div class="note">Straight-line distances. Assignments come from the district street list (January 2021) matched to Lake County address points. Click a school for its details.</div>`;
     }
 
+    // ---- Collapsible panel ----
+    // Phones start folded so the map shows; opening a school, an address or a tool
+    // unfolds it again, since that's what the person asked to see.
+    const panelEl = document.getElementById("panel"), toggleBtn = document.getElementById("panel-toggle");
+    function setCollapsed(on) {
+      panelEl.classList.toggle("collapsed", on);
+      toggleBtn.setAttribute("aria-expanded", String(!on));
+      toggleBtn.title = on ? "Show panel" : "Hide panel";
+    }
+    toggleBtn.addEventListener("click", () => setCollapsed(!panelEl.classList.contains("collapsed")));
+    setCollapsed(window.matchMedia("(max-width: 640px), (max-height: 520px)").matches);
+    let lastView = "home";
+
     function renderPanel(keepScroll = false) {
+      const view = S.tool || (S.selected ? `${S.selected.type}:${S.selected.id || S.selected.row?.a}` : "home");
+      if (view !== lastView && view !== "home") setCollapsed(false);
+      lastView = view;
       const top = body.scrollTop, sel = S.selected;
       body.innerHTML = S.tool === "directions" ? directionsHtml() : S.tool === "isochrone" ? isoHtml()
         : !sel ? homeHtml() : sel.type === "school" ? schoolHtml(sel.id) : addressHtml(sel.row);
@@ -1010,16 +1063,80 @@
     // Address search
     // ---------------------------------------------------------------
     const input = document.getElementById("search"), list = document.getElementById("results"), clearBtn = document.getElementById("search-clear");
-    let lookupPromise = null, hits = [], active = -1;
+    let lookupPromise = null, hits = [], active = -1, picked = false;  // picked: moved with arrow keys
 
     function loadLookup() {
       lookupPromise ||= fetch(DATA.lookup).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => {
-        j.items = j.rows.map(([a, c, z, lon, lat, e, m, k]) => ({ a, c, z, lon, lat, e, m, k, key: `${a} ${c} ${z}`.toLowerCase() }));
+        j.items = j.rows.map(([a, c, z, lon, lat, e, m, k]) => {
+          const key = `${a} ${c} ${z}`.toLowerCase();
+          return { a, c, z, lon, lat, e, m, k, key, num: a.split(" ")[0], words: key.split(" ").slice(1) };
+        });
         S.lookup = j;
         return j;
       });
       return lookupPromise;
     }
+
+    // ---- Address matching ----
+    // Strict on purpose, so a family never gets another address's schools:
+    // - a house number typed first must equal the address's number (21 never finds 3121);
+    // - N/S/E/W and numbers must match a whole word (S never matches the s in "Heights");
+    // - other words must match the start of a word, and each address word is used once,
+    //   so "Arlington Heights Rd, Arlington Heights" needs "Arlington Heights" twice.
+    // The last word may be partial while the person is still typing.
+    const DIRS = { n: "n", s: "s", e: "e", w: "w", north: "n", south: "s", east: "e", west: "w" };
+    const SUFFIX = {
+      road: "rd", drive: "dr", lane: "ln", court: "ct", circle: "cir", terrace: "ter", way: "way", boulevard: "blvd",
+      trail: "trl", avenue: "ave", av: "ave", parkway: "pkwy", place: "pl", glen: "gln", crossing: "xing", street: "st",
+      highway: "route", hwy: "route", rte: "route", rt: "route",
+    };
+    const DROP = new Set(["il", "ill", "illinois", "usa", "us"]);
+    const UNIT = new Set(["apt", "unit", "ste", "suite", "#"]);
+
+    function parseAddressQuery(q) {
+      const raw = q.toLowerCase().replace(/#/g, " # ").replace(/[.,]/g, " ").split(/\s+/).filter(Boolean);
+      const toks = [];
+      for (let i = 0; i < raw.length; i++) {
+        if (UNIT.has(raw[i])) { i++; continue; }   // units are collapsed in the lookup
+        if (!DROP.has(raw[i])) toks.push(raw[i]);
+      }
+      const num = /^\d+$/.test(toks[0] || "") ? toks.shift() : null;
+      return { num, toks };
+    }
+
+    // Can query word t (the last, possibly partial, word if `last`) be this address word w?
+    function wordFits(t, w, last) {
+      if (w === t || SUFFIX[t] === w || (DIRS[t] && t.length > 1 && DIRS[t] === w)) return true;
+      if (/^\d+$/.test(t) || (t.length === 1 && DIRS[t])) return last && w.startsWith(t);
+      return w.startsWith(t);
+    }
+
+    function addressMatches(item, num, toks) {
+      if (num && item.num !== num) return false;
+      const used = new Array(item.words.length).fill(false);
+      const lastTok = toks[toks.length - 1];
+      // Longest words first, so a short word can't take the address word a longer one needs.
+      const order = toks.map((t, i) => [t, i === toks.length - 1]).sort((a, b) => b[0].length - a[0].length);
+      for (const [t, last] of order) {
+        const j = item.words.findIndex((w, k) => !used[k] && wordFits(t, w, last));
+        if (j < 0) return false;
+        used[j] = true;
+      }
+      return true;
+    }
+
+    // Typed-number queries keep the typed house number; street-only queries list the street.
+    function findAddresses(q, limit = 400) {
+      if (!S.lookup) return [];
+      const { num, toks } = parseAddressQuery(q);
+      if (!num && !toks.length) return [];
+      const out = [];
+      for (const it of S.lookup.items) {
+        if (addressMatches(it, num, toks)) { out.push(it); if (out.length >= limit) break; }
+      }
+      return out.sort((x, y) => (parseInt(x.num) - parseInt(y.num)) || x.a.localeCompare(y.a) || x.c.localeCompare(y.c));
+    }
+    const looksLikeAddress = (q) => parseAddressQuery(q).num != null;
 
     // One box searches schools, fire/police/hospitals and district addresses.
     const GROUPS = [["school", "Schools"], ["station", "Fire and police"], ["hospital", "Hospitals"], ["addr", "Addresses"]];
@@ -1037,15 +1154,9 @@
       }
       const top = (type, n) => out.filter((h) => h.type === type).slice(0, n);
       const res = [...top("school", 4), ...top("station", 4), ...top("hospital", 4)];
-      if (S.lookup) {
-        const addrs = [];
-        for (const it of S.lookup.items) {
-          if (toks.every((t) => it.key.includes(t))) { addrs.push(it); if (addrs.length > 400) break; }
-        }
-        const q0 = toks.join(" ");
-        addrs.sort((x, y) => (y.key.startsWith(q0) - x.key.startsWith(q0)) || (parseInt(x.a) - parseInt(y.a)) || x.a.localeCompare(y.a));
-        res.push(...addrs.slice(0, 6).map((it) => ({ type: "addr", it, name: it.a, where: `${it.c} ${it.z}` })));
-      }
+      const addrs = findAddresses(q);
+      res.push(...addrs.slice(0, 6).map((it) => ({ type: "addr", it, name: it.a, where: `${it.c} ${it.z}` })));
+      res.addrCount = addrs.length;
       return res;
     }
 
@@ -1058,13 +1169,31 @@
         loadLookup().then(showResults).catch(() => { list.innerHTML = `<li class="empty">Couldn't load the address list.</li>`; });
         return;
       }
-      hits = search(q); active = hits.length ? 0 : -1;
+      hits = search(q); active = hits.length ? 0 : -1; picked = false;
+      const addrHits = hits.filter((h) => h.type === "addr").length;
       let html = "", last = null;
       hits.forEach((h, i) => {
         if (h.type !== last) { html += `<li class="grp">${GROUPS.find((g) => g[0] === h.type)[1]}</li>`; last = h.type; }
         html += `<li data-i="${i}" class="${i === active ? "active" : ""}"><span>${esc(h.name)}</span><span class="where">${esc(h.where)}</span></li>`;
       });
-      list.innerHTML = hits.length ? html : `<li class="empty">No matches for “${esc(q)}”.</li>`;
+      if (hits.addrCount > addrHits) html += `<li class="empty">${fmt(hits.addrCount - addrHits)} more addresses. Keep typing to narrow the list.</li>`;
+      if (looksLikeAddress(q) && !addrHits) {
+        // A house number was typed and no district address has it: say so plainly.
+        html += `<li class="empty miss"><b>This address isn't in District 96.</b>
+          No District 96 address matches “${esc(q)}”. Check the house number and street.</li>`;
+      } else if (!hits.length) {
+        html = `<li class="empty">No matches for “${esc(q)}”.</li>`;
+      }
+      list.innerHTML = html;
+      list.style.display = "block";
+    }
+
+    // Enter only picks for the person when the choice is unambiguous: they moved to a
+    // result with the arrow keys, there is just one result, or the top result isn't an address.
+    function enterPick() {
+      if (!hits.length) return;
+      if (picked || hits.length === 1 || (hits[0].type !== "addr" && active === 0)) return choose(Math.max(active, 0));
+      if (!list.querySelector(".pick-hint")) list.insertAdjacentHTML("beforeend", `<li class="empty pick-hint">Several places match. Pick one from the list.</li>`);
       list.style.display = "block";
     }
 
@@ -1098,10 +1227,10 @@
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
         if (!hits.length) return;
-        active = (active + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length;
+        active = (active + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length; picked = true;
         list.querySelectorAll("li[data-i]").forEach((li) => li.classList.toggle("active", Number(li.dataset.i) === active));
         list.querySelector(`li[data-i="${active}"]`)?.scrollIntoView({ block: "nearest" });
-      } else if (e.key === "Enter") { e.preventDefault(); choose(Math.max(active, 0)); }
+      } else if (e.key === "Enter") { e.preventDefault(); enterPick(); }
       else if (e.key === "Escape") { list.style.display = "none"; input.blur(); }
     });
     list.addEventListener("mousedown", (e) => { const li = e.target.closest("li[data-i]"); if (li) { e.preventDefault(); choose(Number(li.dataset.i)); } });
@@ -1321,7 +1450,9 @@
         if (r) return { latlng: r.latlng, label: r.p.station_name || r.p.name };
       }
       try { await loadLookup(); } catch (e) { /* fall through to the geocoder */ }
-      const a = S.lookup?.items.find((x) => x.a.toLowerCase() === lc || x.key.startsWith(lc));
+      // Same strict matching as the search box; only a single exact hit is used.
+      const found = looksLikeAddress(t) ? findAddresses(t, 2) : [];
+      const a = found.length === 1 ? found[0] : null;
       if (a) return { latlng: L.latLng(a.lat, a.lon), label: `${a.a}, ${a.c}` };
       return geocode(t);
     }
