@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Kildeer Countryside School District 96 – Schools map</title>
+  <title>i2G Demo – Kildeer Countryside School District 96</title>
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -86,6 +86,13 @@
     #results li.empty { color: var(--muted); cursor: default; background: none; display: block; font-size: var(--fs-sm); }
     #results li.miss { background: #fff6e5; color: #7a4b00; margin-top: 2px; }
     #results li.miss b { display: block; font-size: var(--fs); color: #5c3800; margin-bottom: 2px; }
+
+    .eyebrow { font-size: var(--fs-sm); font-weight: 700; letter-spacing: .3px; color: var(--accent); margin-bottom: 1px; }
+    .demo-note { margin-top: 10px; font-size: var(--fs-sm); color: var(--muted); line-height: 1.45; }
+    .demo-note b { color: var(--ink); font-weight: 650; }
+    .demo-note a { color: var(--accent); }
+    .resp-note b { color: var(--ink); font-weight: 600; }
+    .end-col .t.lbl { font-size: var(--fs-sm); font-weight: 550; color: var(--muted); white-space: nowrap; }
 
     /* Collapse button: the panel folds down to the title, search and tools */
     .p-title { display: flex; align-items: flex-start; gap: 8px; }
@@ -269,20 +276,22 @@
     /* Short screens (13" laptops, browser zoom): tighter spacing so the home panel
        fits without scrolling. */
     @media (max-height: 820px) {
-      .p-head { padding: 10px 14px 8px; }
+      .p-head { padding: 8px 14px 7px; }
       .p-head .sub { display: none; }
-      .search { margin-top: 8px; }
+      .search { margin-top: 7px; }
       .search input { padding-top: 6px; padding-bottom: 6px; }
       .search .ico { top: 8px; }
       .search .clear { top: 4px; }
       .tools { margin-top: 6px; }
       .tool-btn { padding: 4px 9px; }
-      #p-body { padding: 0 14px 10px; }
+      #p-body { padding: 0 14px 7px; }
       .section-title { margin: 10px 0 4px; }
       .row-btn { padding: 3px 6px; }
       .row-static { padding: 3px 0; }
       .note { margin-top: 4px; }
-      .hint { margin-top: 8px; padding: 6px 9px; }
+      .hint { margin-top: 8px; padding: 5px 9px; }
+      .b-note { display: none; }
+      .demo-note { margin-top: 7px; }
     }
 
     @media (max-width: 640px) {
@@ -299,7 +308,7 @@
   <aside id="panel">
     <div class="p-head">
       <div class="p-title">
-        <div><h1>Kildeer Countryside School District&nbsp;96</h1>
+        <div><div class="eyebrow">i2G Demo</div><h1>Kildeer Countryside School District&nbsp;96</h1>
           <div class="sub">Schools, attendance and emergency response</div></div>
         <button class="collapse-btn" id="panel-toggle" aria-expanded="true" aria-controls="p-body" title="Hide panel">
           <svg viewBox="0 0 24 24"><path d="M7.4 15.4 12 10.8l4.6 4.6L18 14l-6-6-6 6z"/></svg></button>
@@ -714,10 +723,12 @@
         if (has(p.url)) rows.push(["Website", `<a href="${esc(p.url)}" target="_blank" rel="noopener">Agency website</a>`]);
       }
       if (r.kind !== "hospital" && has(p.status)) rows.push(["Status", esc(p.status)]);
-      const note = /patrol base|headquarters/i.test(p.feature_kind || "")
-        ? "Deputies respond from patrol, so the distance to this building isn't a response distance." : "";
+      const note = /patrol base/i.test(p.feature_kind || "")
+        ? "Deputies respond from patrol, so the distance to this building isn't a response distance."
+        : /headquarters/i.test(p.feature_kind || "") && r.kind === "police"
+        ? "Administrative office, not a response location. Deputies respond from patrol." : "";
       const sel = S.selected?.type === "school" ? S.schools[S.selected.id] : null;
-      const action = sel ? `<div class="pp-actions"><button class="link-btn" data-route="${r.i}">Route to ${esc(sel.p.sch_name)}</button></div>` : "";
+      const action = sel && !sheriffRole(r) ? `<div class="pp-actions"><button class="link-btn" data-route="${r.i}">Route to ${esc(sel.p.sch_name)}</button></div>` : "";
       return `<div class="pp-name">${esc(title)}</div><div class="muted">${esc(sub)}</div>
         <table class="pp-table">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>
         ${note ? `<div class="pp-note">${note}</div>` : ""}${action}
@@ -729,7 +740,8 @@
         i: S.responders.length, kind, p: f.properties, temp,
         latlng: L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]),
       });
-      for (const f of stations.features) add(f.properties.agency_type === "Law Enforcement" ? "police" : "fire", f, /temporary/i.test(f.properties.feature_kind || ""));
+      // in_service "no" = closed for now (Station 26 HQ during its remodel; its crews are at the temporary quarters).
+      for (const f of stations.features.filter((f) => f.properties.in_service !== "no")) add(f.properties.agency_type === "Law Enforcement" ? "police" : "fire", f, /temporary/i.test(f.properties.feature_kind || ""));
       for (const f of hospitals.features) add("hospital", f);
       for (const r of S.responders) {
         L.marker(r.latlng, { pane: "responders", icon: respIcon(r.kind, r.temp), title: r.p.station_name || r.p.name })
@@ -743,15 +755,21 @@
       S.mode = mode;
       try { localStorage.setItem("kcsd96.mode", mode); } catch (e) { /* private mode etc. */ }
     }
-    // [seconds, road miles] from a facility to a school in the preferred mode, if precomputed.
-    const travelTo = (r, id) => S.travel?.profiles?.[S.mode]?.[r.p.station_name || r.p.name]?.[id] || null;
+    // [seconds, road miles] driving from a facility to a school, if precomputed. Emergency
+    // response is drive-only: walk and bike times from a fire station or hospital mean nothing.
+    const travelTo = (r, id) => S.travel?.profiles?.["driving-car"]?.[r.p.station_name || r.p.name]?.[id] || null;
+    // Sheriff locations: deputies respond from patrol, so a drive time from the building
+    // would read as a (misleading) response time. The panel shows a label instead.
+    const sheriffRole = (r) => r.kind !== "police" ? null
+      : /patrol base/i.test(r.p.feature_kind || "") ? "patrol"
+      : /headquarters/i.test(r.p.feature_kind || "") ? "admin" : null;
 
     const normAgency = (s) => String(s || "").replace(/\s*\(.*?\)\s*$/, "").trim().toLowerCase();
     function respondersFor(id) {
       const s = S.schools[id];
       const withDist = (r) => ({ ...r, d: miles(s.latlng, r.latlng), tt: travelTo(r, id) });
       const quick = (a, b) => (a.tt && b.tt ? a.tt[0] - b.tt[0] : a.d - b.d); // by travel time when known
-      const byTime = (a, b) => (!!a.temp - !!b.temp) || quick(a, b);         // temporary sites last
+      const byTime = quick;
       return {
         fire: S.responders.filter((r) => r.kind === "fire" && normAgency(r.p.agency) === normAgency(s.p.fire_dist)).map(withDist).sort(byTime),
         police: S.responders.filter((r) => r.kind === "police" && normAgency(r.p.agency) === normAgency(s.p.police)).map(withDist).sort(byTime),
@@ -784,7 +802,10 @@
       const panel = document.getElementById("panel").getBoundingClientRect();
       const wide = panel.width < window.innerWidth * 0.6;
       const b = latlngsOrBounds instanceof L.LatLngBounds ? latlngsOrBounds : L.latLngBounds(latlngsOrBounds);
-      map.fitBounds(b, { paddingTopLeft: wide ? [panel.right + 30, 40] : [30, panel.bottom + 30], paddingBottomRight: [60, 40], maxZoom });
+      // Keep clear of the layer menu too, when it's open on the right.
+      const menu = document.querySelector(".leaflet-control-layers-expanded")?.getBoundingClientRect();
+      const right = wide && menu ? window.innerWidth - menu.left + 20 : 60;
+      map.fitBounds(b, { paddingTopLeft: wide ? [panel.right + 30, 40] : [30, panel.bottom + 30], paddingBottomRight: [right, 40], maxZoom });
     }
 
     function campusBounds(id) {
@@ -878,7 +899,7 @@
     function boundariesHtml() {
       if (S.zoneMode === "district") {
         return `<div class="row-static"><span class="sw-boundary"></span><span class="main">District boundary</span></div>
-          <div class="note">Switch to Elementary or Middle to see who goes where.</div>`;
+          <div class="note b-note">Switch to Elementary or Middle to see who goes where.</div>`;
       }
       const items = Object.values(S.zoneInfo).filter((z) => z.kind === S.zoneMode)
         .sort((a, b) => schoolName(a.code).localeCompare(schoolName(b.code)));
@@ -902,24 +923,37 @@
         <div class="section-title">Schools</div>
         ${levels}
         <div class="hint">Click a school for its details and emergency coverage. Search an address to see its assigned schools.</div>
+        ${demoNote()}
         ${S.loadError ? `<div class="load-error">${S.loadError}</div>` : ""}`;
     }
+
+    const LOCATOR_URL = "https://locator.pea.powerschool.com/?studyId=192616";
+    const demoNote = () => `<div class="demo-note"><b>i2G Demo.</b> Data comes from different sources and dates (2021–2026).
+      Confirm school assignments with the <a href="${LOCATOR_URL}" target="_blank" rel="noopener">District 96 School Locator</a>,
+      and don't use this map for emergency planning.</div>`;
 
     function responderRows(list, kind) {
       return list.map((r) => {
         const p = r.p;
         const t = kind === "hospital" ? p.name : p.station_name;
+        const role = sheriffRole(r);
         const s = kind === "hospital"
           ? [p.trauma_level && `${p.trauma_level} trauma center`, p.peds_level && `Pediatrics: ${p.peds_level}`].filter(Boolean).join(" · ")
-          : [p.feature_kind, r.temp ? "check status" : ""].filter(Boolean).join(" · ");
-        const dist = r.tt ? `${r.tt[1].toFixed(1)} mi by road · ${mi(r.d)} straight` : `${mi(r.d)} straight`;
+          : role === "patrol" ? "Patrol base · deputies respond from patrol"
+          : role === "admin" ? "Administrative office · not a response location"
+          : r.temp ? "Temporary quarters during remodel"
+          : p.feature_kind;
+        const dist = role ? "" : r.tt ? `${r.tt[1].toFixed(1)} mi by road · ${mi(r.d)} straight` : `${mi(r.d)} straight`;
+        const end = role
+          ? `<div class="t lbl">${role === "patrol" ? "On patrol" : "Admin office"}</div>`
+          : `${r.tt ? `<div class="t">${fmtTime(r.tt[0])}</div>` : ""}
+            <button class="link-btn" data-route-resp="${r.i}" title="Turn-by-turn drive to this school">Route</button>`;
         return `<div class="resp-row">
           <button class="row-btn${S.shown.has(r.i) ? " on" : ""}" data-resp="${r.i}" title="Show on map">
             <span class="ic ${kind}">${svg(RESP[kind].icon)}</span>
-            <span class="main"><div>${esc(t)}</div><div class="s">${esc(s ? `${s} · ${dist}` : dist)}</div></span>
+            <span class="main"><div>${esc(t)}</div><div class="s">${esc([s, dist].filter(Boolean).join(" · "))}</div></span>
           </button>
-          <div class="end-col">${r.tt ? `<div class="t">${fmtTime(r.tt[0])}</div>` : ""}
-            <button class="link-btn" data-route-resp="${r.i}" title="Turn-by-turn route to this school">Route</button></div>
+          <div class="end-col">${end}</div>
         </div>`;
       }).join("");
     }
@@ -963,14 +997,16 @@
           <button class="link-btn" data-action="iso-here">Travel-time area</button></div>
         <div class="section-title">Attendance</div>
         ${att}
-        <div class="section-title">Emergency response
-          <span class="seg">${PROFILES.map(([pid, t]) => `<button data-travel="${pid}" class="${S.mode === pid ? "on" : ""}">${t}</button>`).join("")}</span></div>
+        <div class="section-title">Emergency response</div>
         ${group("fire", "Fire and EMS", p.fire_dist, p.disp_fire, R.fire)}
         ${group("police", "Police", p.police, p.disp_pol, R.police)}
         ${group("hospital", "Nearest hospitals", "", "", R.hospital)}
         <div class="links"><button class="link-btn" data-action="${allShown ? "resp-hide" : "resp-all"}">${allShown ? "Hide all from map" : "Show all on map"}</button></div>
-        <div class="note">${S.travel ? `Times are for ${MODE_WORD[S.mode]} on the road network, without traffic. Straight-line distance is shown for comparison.` : "Straight-line distances."}
-          Click Route for the best ${MODE_WORD[S.mode]} route, step by step. Click a name to see it on the map.</div>`;
+        <div class="note resp-note"><b>Drive times from each building, without traffic. These are not response times.</b>
+          A real fire or EMS response also includes call handling and the crew getting out the door, so it usually takes longer.
+          ${R.police.some(sheriffRole) ? "Sheriff deputies respond from patrol, not from these buildings." : ""}</div>
+        <div class="note">Click a name to see it on the map, or Route for the drive step by step.</div>
+        ${demoNote()}`;
     }
 
     function addressHtml(row) {
@@ -996,7 +1032,8 @@
         </div>
         ${row.k ? `<div class="flag">This address is flagged for review in the source data. Confirm the assignment with the district.</div>` : ""}
         <div class="section-title">Boundaries ${segHtml()}</div>
-        <div class="note">Straight-line distances. Assignments come from the district street list (January 2021) matched to Lake County address points. Click a school for its details.</div>`;
+        <div class="note">Straight-line distances. Assignments come from the district street list (January 2021) matched to Lake County address points. Click a school for its details.</div>
+        ${demoNote()}`;
     }
 
     // ---- Collapsible panel ----
@@ -1329,7 +1366,7 @@
 
     function openDirections({ from = null, to = null, go = false } = {}) {
       openTool("directions");
-      D.profile = S.mode; // start in the preferred travel mode
+      D.profile = "driving-car"; // emergency routes are drives
       D.stops = [from ? { ...from } : blankStop(), to ? { ...to } : blankStop()];
       D.result = null; setStatus(D, "");
       renderPanel();

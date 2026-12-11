@@ -28,7 +28,8 @@
         "source_id": "37fcc39c-05d4-4962-8462-c7d6335b0e87",
         "source_date": "2016-08-12",
         "verified_by": "USGS point used; Census geocoder 0.08 mi away; Daily Herald / Patch coverage of the 2025-2026 rebuild",
-        "notes": "Not in Lake County layer (Cook side of Buffalo Grove). During rebuild (spring-fall 2026) crews ran from 51 Raupp Blvd."
+        "notes": "Not in Lake County layer (Cook side of Buffalo Grove). During rebuild (spring-fall 2026) crews ran from 51 Raupp Blvd.",
+        "in_service": "yes"
       },
       "geometry": {
         "type": "Point",
@@ -56,14 +57,15 @@
         "dispatch_center": "NWCDS",
         "mi_to_nearest_served_school": 1.1,
         "mi_to_farthest_served_school": 1.9,
-        "status": "Scheduled for remodel after Station 25 reopened; crews to use temporary quarters at 51 Raupp Blvd; renovated station expected 2027. Confirm current location with BGFD.",
+        "status": "Closed for remodel. Station 26 crews moved to temporary quarters at 51 Raupp Blvd after Station 25 reopened (Sept 2026); renovated station expected 2027. Confirm with Buffalo Grove FD.",
         "phone": "(847) 537-0995",
         "url": "https://www.vbg.org/your_government/village_services/fire_and_emergency_services",
         "source": "Lake County, IL GIS - Facility Site Points (shapefile provided by user, exported 2026-12-08)",
         "source_id": "FID 42",
         "source_date": "2021-08-03",
         "verified_by": "Lake County NG911 address point (0 ft); USGS (67 ft, listed as 109 E Deerfield Pkwy); Daily Herald",
-        "notes": "County layer has this site twice: 'Administration, 1051 Highland Grove Dr' (FID 42, used here) and 'Station 26, 109 Deerfield Pkwy' (FID 43, ~130 ft away, same complex). Kept one point."
+        "notes": "County layer has this site twice: 'Administration, 1051 Highland Grove Dr' (FID 42, used here) and 'Station 26, 109 Deerfield Pkwy' (FID 43, ~130 ft away, same complex). Kept one point.",
+        "in_service": "no"
       },
       "geometry": {
         "type": "Point",
@@ -91,14 +93,15 @@
         "dispatch_center": "NWCDS",
         "mi_to_nearest_served_school": 1.2,
         "mi_to_farthest_served_school": 3.0,
-        "status": "Temporary: former public works building. Used by Station 25 crews during its rebuild; planned home of Station 26 crews during its remodel (into 2027).",
+        "status": "Temporary home of Station 26 crews while 1051 Highland Grove Dr is remodeled (moved after Station 25 reopened in Sept 2026; expected into 2027). Earlier used by Station 25 crews during that rebuild. Confirm with Buffalo Grove FD.",
         "phone": null,
         "url": null,
         "source": "U.S. Census Bureau Geocoder (Public_AR_Current, street-range interpolation), queried 2026-12-08",
         "source_id": "tigerLineId 639797254",
         "source_date": "2026-12-08",
         "verified_by": "Census geocoder only (street interpolation, not rooftop); Daily Herald / Patch coverage of temporary station",
-        "notes": "Not a permanent station. Filter on feature_kind to include or exclude. Position is approximate."
+        "notes": "Not a permanent station. Filter on feature_kind to include or exclude. Position is approximate.",
+        "in_service": "yes"
       },
       "geometry": {
         "type": "Point",
@@ -133,7 +136,8 @@
         "source_id": "FID 44",
         "source_date": "2021-08-03",
         "verified_by": "Lake County NG911 address point (21 ft); USGS (24 ft)",
-        "notes": null
+        "notes": null,
+        "in_service": "yes"
       },
       "geometry": {
         "type": "Point",
@@ -168,7 +172,8 @@
         "source_id": "FID 45",
         "source_date": "2021-08-03",
         "verified_by": "Lake County NG911 address point (26 ft); USGS (56 ft); district says it operates two stations",
-        "notes": null
+        "notes": null,
+        "in_service": "yes"
       },
       "geometry": {
         "type": "Point",
@@ -203,7 +208,8 @@
         "source_id": "FID 46",
         "source_date": "2021-08-03",
         "verified_by": "Lake County NG911 address point (0 ft); USGS (15 ft); district contact address",
-        "notes": null
+        "notes": null,
+        "in_service": "yes"
       },
       "geometry": {
         "type": "Point",
@@ -238,7 +244,8 @@
         "source_id": "FID 77",
         "source_date": "2021-08-03",
         "verified_by": "Lake County NG911 address point (10 ft); USGS (20 ft); district meeting notices at this address through 2026",
-        "notes": "Only station inside the D96 boundary. Named 'Long Grove Fire Department' in county and USGS data."
+        "notes": "Only station inside the D96 boundary. Named 'Long Grove Fire Department' in county and USGS data.",
+        "in_service": "yes"
       },
       "geometry": {
         "type": "Point",
@@ -273,7 +280,8 @@
         "source_id": "FID 3",
         "source_date": "2021-08-03",
         "verified_by": "Lake County NG911 address point (69 ft); USGS (26 ft); village site",
-        "notes": null
+        "notes": null,
+        "in_service": "yes"
       },
       "geometry": {
         "type": "Point",
@@ -308,7 +316,8 @@
         "source_id": "FID 187",
         "source_date": "2021-08-03",
         "verified_by": "Lake County NG911 address point (11 ft); USGS (278 ft, 'Highway Patrol Unit'); Lake County Sheriff directory lists 1301 N Milwaukee Ave",
-        "notes": "Deputies respond from patrol, not from this building; distance to it is not response distance."
+        "notes": "Deputies respond from patrol, not from this building; distance to it is not response distance.",
+        "in_service": "yes"
       },
       "geometry": {
         "type": "Point",
@@ -343,7 +352,8 @@
         "source_id": "FID 189",
         "source_date": "2021-08-03",
         "verified_by": "Census geocoder (0.05 mi); Lake County Sheriff directory; Long Grove village site",
-        "notes": "Administrative HQ, not a response location. Filter on feature_kind to exclude."
+        "notes": "Administrative HQ, not a response location. Filter on feature_kind to exclude.",
+        "in_service": "yes"
       },
       "geometry": {
         "type": "Point",
