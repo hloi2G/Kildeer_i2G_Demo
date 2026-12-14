@@ -282,6 +282,9 @@
     .leaflet-routing-container { display: none !important; }
     #results li.grp { cursor: default; background: none; font-size: var(--fs-sm); color: var(--muted); font-weight: 650; padding: 8px 9px 2px; }
     .pp-actions { margin-top: 8px; display: flex; gap: 14px; }
+    .pick-list { display: grid; gap: 1px; margin-top: 8px; }
+    .pick-list .row-btn + .row-btn { box-shadow: inset 0 1px 0 #eef0f3; }
+    .pick-list .row-btn:hover, .pick-list .row-btn:hover + .row-btn { box-shadow: none; }
 
     /* Short screens (13" laptops, browser zoom): tighter spacing so the home panel
        fits without scrolling. */
@@ -618,7 +621,19 @@
       layer.bindTooltip(schoolsOf(feature.properties).map((s) => esc(s.sch_name)).join(" + "), {
         className: "school-tip", direction: "top", sticky: feature.geometry.type !== "Point", offset: [0, feature.geometry.type === "Point" ? -10 : -8],
       });
-      layer.on("click", (e) => { L.DomEvent.stopPropagation(e); selectSchool(feature.properties.sch_id); });
+      layer.on("click", (e) => {
+        L.DomEvent.stopPropagation(e);
+        const list = schoolsOf(feature.properties);
+        if (list.length < 2 || S.tool) return selectSchool(feature.properties.sch_id);
+        // Two schools in one building: let the person pick which page to open.
+        layer.closeTooltip();
+        const cur = S.selected?.type === "school" ? S.selected.id : null;
+        L.popup({ className: "pick-popup", offset: [0, -4] }).setLatLng(e.latlng).setContent(`
+          <div class="pp-name">Which school?</div><div class="muted">These schools share this building.</div>
+          <div class="pick-list">${list.map((x) => `<button class="row-btn" data-pick-school="${x.sch_id}">
+            <span class="mark-cell">${schoolMark(x, true)}</span><span class="main">${esc(x.sch_name)}</span>
+            ${x.sch_id === cur ? `<span class="end">Showing</span>` : ""}</button>`).join("")}</div>`).openOn(map);
+      });
     }
 
     function buildPoints(fc) {
@@ -741,7 +756,8 @@
         : /headquarters/i.test(p.feature_kind || "") && r.kind === "police"
         ? "Administrative office, not a response location. Deputies respond from patrol." : "";
       const sel = S.selected?.type === "school" ? S.schools[S.selected.id] : null;
-      const action = sel && !sheriffRole(r) ? `<div class="pp-actions"><button class="link-btn" data-route="${r.i}">Route to ${esc(sel.p.sch_name)}</button></div>` : "";
+      // Only hospitals get directions (from the school). Fire and police come to the school, so nobody routes to them.
+      const action = sel && r.kind === "hospital" ? `<div class="pp-actions"><button class="link-btn" data-route="${r.i}">Directions from ${esc(sel.p.sch_name)}</button></div>` : "";
       return `<div class="pp-name">${esc(title)}</div><div class="muted">${esc(sub)}</div>
         <table class="pp-table">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>
         ${note ? `<div class="pp-note">${note}</div>` : ""}${action}
@@ -959,8 +975,8 @@
         const dist = role ? "" : r.tt ? `${r.tt[1].toFixed(1)} mi by road · ${mi(r.d)} straight` : `${mi(r.d)} straight`;
         const end = role
           ? `<div class="t lbl">${role === "patrol" ? "On patrol" : "Admin office"}</div>`
-          : `${r.tt ? `<div class="t">${fmtTime(r.tt[0])}</div>` : ""}
-            <button class="link-btn" data-route-resp="${r.i}" title="Turn-by-turn drive to this school">Route</button>`;
+          : `${r.tt ? `<div class="t">${fmtTime(r.tt[0])}</div>` : ""}${kind === "hospital"
+            ? `<button class="link-btn" data-route-resp="${r.i}" title="Turn-by-turn drive from this school to the hospital">Directions</button>` : ""}`;
         return `<div class="resp-row">
           <button class="row-btn${S.shown.has(r.i) ? " on" : ""}" data-resp="${r.i}" title="Show on map">
             <span class="ic ${kind}">${svg(RESP[kind].icon)}</span>
@@ -1018,7 +1034,7 @@
         <div class="note resp-note"><b>Drive times from each building, without traffic. These are not response times.</b>
           A real fire or EMS response also includes call handling and the crew getting out the door, so it usually takes longer.
           ${R.police.some(sheriffRole) ? "Sheriff deputies respond from patrol, not from these buildings." : ""}</div>
-        <div class="note">Click a name to see it on the map, or Route for the drive step by step.</div>
+        <div class="note">Click a name to see it on the map. Directions gives the drive from the school to that hospital.</div>
         ${demoNote()}`;
     }
 
@@ -1080,7 +1096,7 @@
       if (S.tool) return toolClick(d);
       if (d.mode) return setZoneMode(d.mode);
       if (d.travel) { setMode(d.travel); return renderPanel(true); }
-      if (d.routeResp) return routeResponderToSchool(S.responders[+d.routeResp]);
+      if (d.routeResp) return routeSchoolToHospital(S.responders[+d.routeResp]);
       if (d.school) return selectSchool(d.school);
       if (d.zone) {
         const z = S.zoneInfo[d.zone];
@@ -1228,9 +1244,9 @@
       });
       if (hits.addrCount > addrHits) html += `<li class="empty">${fmt(hits.addrCount - addrHits)} more addresses. Keep typing to narrow the list.</li>`;
       if (looksLikeAddress(q) && !addrHits) {
-        // A house number was typed and no district address has it: say so plainly.
-        html += `<li class="empty miss"><b>This address isn't in District 96.</b>
-          No District 96 address matches “${esc(q)}”. Check the house number and street.</li>`;
+        // A house number was typed and no district address has it. Typos and newer homes land here too, so don't say it's outside the district.
+        html += `<li class="empty miss"><b>No District 96 address matches “${esc(q)}”.</b>
+          Check the house number and street. Homes built after 2021 may not be listed yet.</li>`;
       } else if (!hits.length) {
         html = `<li class="empty">No matches for “${esc(q)}”.</li>`;
       }
@@ -1370,11 +1386,12 @@
       if (D.stops.every((s) => s.latlng)) route();
     }
 
-    function routeResponderToSchool(r) {
+    // Drive from the selected school to a hospital (the trip someone actually makes).
+    function routeSchoolToHospital(r) {
       const s = S.selected?.type === "school" ? S.schools[S.selected.id] : null;
-      if (!r || !s) return;
+      if (!r || !s || r.kind !== "hospital") return;
       map.closePopup();
-      openDirections({ from: { latlng: r.latlng, label: r.p.station_name || r.p.name }, to: { latlng: s.latlng, label: s.p.sch_name }, go: true });
+      openDirections({ from: { latlng: s.latlng, label: s.p.sch_name }, to: { latlng: r.latlng, label: r.p.name }, go: true });
     }
 
     function openDirections({ from = null, to = null, go = false } = {}) {
@@ -1678,10 +1695,13 @@
       else { openTool("isochrone"); I.profile = S.mode; renderPanel(true); const h = selectedPlace(); if (h) dropIso(h.latlng, h.label); }
     });
 
-    // "Route to <school>" inside a facility popup.
+    // Buttons inside popups: "Directions from <school>" on hospitals, and the shared-building school picker.
     map.on("popupopen", (e) => {
-      e.popup.getElement()?.querySelectorAll("[data-route]").forEach((b) =>
-        b.addEventListener("click", () => routeResponderToSchool(S.responders[+b.dataset.route])));
+      const el = e.popup.getElement();
+      el?.querySelectorAll("[data-route]").forEach((b) =>
+        b.addEventListener("click", () => routeSchoolToHospital(S.responders[+b.dataset.route])));
+      el?.querySelectorAll("[data-pick-school]").forEach((b) =>
+        b.addEventListener("click", () => { map.closePopup(); selectSchool(b.dataset.pickSchool); }));
     });
 
     // ---------------------------------------------------------------
