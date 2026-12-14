@@ -29,7 +29,8 @@
         "source_date": "2016-08-12",
         "verified_by": "USGS point used; Census geocoder 0.08 mi away; Daily Herald / Patch coverage of the 2025-2026 rebuild",
         "notes": "Not in Lake County layer (Cook side of Buffalo Grove). During rebuild (spring-fall 2026) crews ran from 51 Raupp Blvd.",
-        "in_service": "yes"
+        "in_service": "yes",
+        "temp_for": null
       },
       "geometry": {
         "type": "Point",
@@ -57,7 +58,7 @@
         "dispatch_center": "NWCDS",
         "mi_to_nearest_served_school": 1.1,
         "mi_to_farthest_served_school": 1.9,
-        "status": "Closed for remodel. Station 26 crews moved to temporary quarters at 51 Raupp Blvd after Station 25 reopened (Sept 2026); renovated station expected 2027. Confirm with Buffalo Grove FD.",
+        "status": "In service here as of public sources checked Dec 14, 2026. During a remodel planned for early 2027 to 2028, crews move to 51 Raupp Blvd. Confirm with Buffalo Grove FD.",
         "phone": "(847) 537-0995",
         "url": "https://www.vbg.org/your_government/village_services/fire_and_emergency_services",
         "source": "Lake County, IL GIS - Facility Site Points (shapefile provided by user, exported 2026-12-08)",
@@ -65,7 +66,8 @@
         "source_date": "2021-08-03",
         "verified_by": "Lake County NG911 address point (0 ft); USGS (67 ft, listed as 109 E Deerfield Pkwy); Daily Herald",
         "notes": "County layer has this site twice: 'Administration, 1051 Highland Grove Dr' (FID 42, used here) and 'Station 26, 109 Deerfield Pkwy' (FID 43, ~130 ft away, same complex). Kept one point.",
-        "in_service": "no"
+        "in_service": "yes",
+        "temp_for": null
       },
       "geometry": {
         "type": "Point",
@@ -93,7 +95,7 @@
         "dispatch_center": "NWCDS",
         "mi_to_nearest_served_school": 1.2,
         "mi_to_farthest_served_school": 3.0,
-        "status": "Temporary home of Station 26 crews while 1051 Highland Grove Dr is remodeled (moved after Station 25 reopened in Sept 2026; expected into 2027). Earlier used by Station 25 crews during that rebuild. Confirm with Buffalo Grove FD.",
+        "status": "Planned home of Station 26 crews during its remodel (early 2027 to 2028, per the proposed 2027 village budget). Used by Station 25 crews in 2025-26. Confirm with Buffalo Grove FD.",
         "phone": null,
         "url": null,
         "source": "U.S. Census Bureau Geocoder (Public_AR_Current, street-range interpolation), queried 2026-12-08",
@@ -101,7 +103,8 @@
         "source_date": "2026-12-08",
         "verified_by": "Census geocoder only (street interpolation, not rooftop); Daily Herald / Patch coverage of temporary station",
         "notes": "Not a permanent station. Filter on feature_kind to include or exclude. Position is approximate.",
-        "in_service": "yes"
+        "in_service": "yes",
+        "temp_for": "Buffalo Grove Fire Station 26 (HQ)"
       },
       "geometry": {
         "type": "Point",
@@ -137,7 +140,8 @@
         "source_date": "2021-08-03",
         "verified_by": "Lake County NG911 address point (21 ft); USGS (24 ft)",
         "notes": null,
-        "in_service": "yes"
+        "in_service": "yes",
+        "temp_for": null
       },
       "geometry": {
         "type": "Point",
@@ -173,7 +177,8 @@
         "source_date": "2021-08-03",
         "verified_by": "Lake County NG911 address point (26 ft); USGS (56 ft); district says it operates two stations",
         "notes": null,
-        "in_service": "yes"
+        "in_service": "yes",
+        "temp_for": null
       },
       "geometry": {
         "type": "Point",
@@ -209,7 +214,8 @@
         "source_date": "2021-08-03",
         "verified_by": "Lake County NG911 address point (0 ft); USGS (15 ft); district contact address",
         "notes": null,
-        "in_service": "yes"
+        "in_service": "yes",
+        "temp_for": null
       },
       "geometry": {
         "type": "Point",
@@ -245,7 +251,8 @@
         "source_date": "2021-08-03",
         "verified_by": "Lake County NG911 address point (10 ft); USGS (20 ft); district meeting notices at this address through 2026",
         "notes": "Only station inside the D96 boundary. Named 'Long Grove Fire Department' in county and USGS data.",
-        "in_service": "yes"
+        "in_service": "yes",
+        "temp_for": null
       },
       "geometry": {
         "type": "Point",
@@ -281,7 +288,8 @@
         "source_date": "2021-08-03",
         "verified_by": "Lake County NG911 address point (69 ft); USGS (26 ft); village site",
         "notes": null,
-        "in_service": "yes"
+        "in_service": "yes",
+        "temp_for": null
       },
       "geometry": {
         "type": "Point",
@@ -317,7 +325,8 @@
         "source_date": "2021-08-03",
         "verified_by": "Lake County NG911 address point (11 ft); USGS (278 ft, 'Highway Patrol Unit'); Lake County Sheriff directory lists 1301 N Milwaukee Ave",
         "notes": "Deputies respond from patrol, not from this building; distance to it is not response distance.",
-        "in_service": "yes"
+        "in_service": "yes",
+        "temp_for": null
       },
       "geometry": {
         "type": "Point",
@@ -353,7 +362,8 @@
         "source_date": "2021-08-03",
         "verified_by": "Census geocoder (0.05 mi); Lake County Sheriff directory; Long Grove village site",
         "notes": "Administrative HQ, not a response location. Filter on feature_kind to exclude.",
-        "in_service": "yes"
+        "in_service": "yes",
+        "temp_for": null
       },
       "geometry": {
         "type": "Point",

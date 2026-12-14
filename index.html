@@ -131,6 +131,7 @@
     .row-btn.on { background: #eef4fb; }
     .row-btn .main { flex: 1; min-width: 0; }
     .row-btn .main .s { font-size: var(--fs-sm); color: var(--muted); }
+    .row-btn .main .s.alt { margin-top: 2px; padding-left: 8px; border-left: 2px dashed var(--line); }
     .row-btn .end { color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; font-variant-numeric: tabular-nums; }
     .row-static { display: flex; align-items: center; gap: 9px; padding: 5px 0; }
     .legend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
@@ -769,7 +770,8 @@
         i: S.responders.length, kind, p: f.properties, temp,
         latlng: L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]),
       });
-      // in_service "no" = closed for now (Station 26 HQ during its remodel; its crews are at the temporary quarters).
+      // in_service "no" = closed for now. A record with temp_for is a station's temporary site during a remodel:
+      // it gets a dashed marker, and the panel shows it under its station instead of as a row of its own.
       for (const f of stations.features.filter((f) => f.properties.in_service !== "no")) add(f.properties.agency_type === "Law Enforcement" ? "police" : "fire", f, /temporary/i.test(f.properties.feature_kind || ""));
       for (const f of hospitals.features) add("hospital", f);
       for (const r of S.responders) {
@@ -794,18 +796,25 @@
       : /headquarters/i.test(r.p.feature_kind || "") ? "admin" : null;
 
     const normAgency = (s) => String(s || "").replace(/\s*\(.*?\)\s*$/, "").trim().toLowerCase();
+    // A station's temporary site (temp_for = that station's name) rides along as r.alt, so one station is one row.
+    const expandAlts = (list) => list.flatMap((r) => (r.alt ? [r, r.alt] : [r]));
     function respondersFor(id) {
       const s = S.schools[id];
-      const withDist = (r) => ({ ...r, d: miles(s.latlng, r.latlng), tt: travelTo(r, id) });
+      const withDist0 = (r) => ({ ...r, d: miles(s.latlng, r.latlng), tt: travelTo(r, id) });
+      const alts = new Map(S.responders.filter((r) => r.p.temp_for).map((r) => [r.p.temp_for, r]));
+      const withDist = (r) => {
+        const x = withDist0(r), a = alts.get(r.p.station_name);
+        return a ? { ...x, alt: withDist0(a) } : x;
+      };
       const quick = (a, b) => (a.tt && b.tt ? a.tt[0] - b.tt[0] : a.d - b.d); // by travel time when known
       const byTime = quick;
       return {
-        fire: S.responders.filter((r) => r.kind === "fire" && normAgency(r.p.agency) === normAgency(s.p.fire_dist)).map(withDist).sort(byTime),
-        police: S.responders.filter((r) => r.kind === "police" && normAgency(r.p.agency) === normAgency(s.p.police)).map(withDist).sort(byTime),
+        fire: S.responders.filter((r) => r.kind === "fire" && !r.p.temp_for && normAgency(r.p.agency) === normAgency(s.p.fire_dist)).map(withDist).sort(byTime),
+        police: S.responders.filter((r) => r.kind === "police" && !r.p.temp_for && normAgency(r.p.agency) === normAgency(s.p.police)).map(withDist).sort(byTime),
         hospital: S.responders.filter((r) => r.kind === "hospital").map(withDist).sort(quick).slice(0, NEAREST_HOSPITALS),
       };
     }
-    const allFor = (id) => { const R = respondersFor(id); return [...R.fire, ...R.police, ...R.hospital]; };
+    const allFor = (id) => { const R = respondersFor(id); return expandAlts([...R.fire, ...R.police, ...R.hospital]); };
 
     // Responders are only drawn when the user asks (row click or "Show all on map").
     function showResponders(list, openPopupFor = null) {
@@ -961,6 +970,14 @@
       Confirm school assignments with the <a href="${LOCATOR_URL}" target="_blank" rel="noopener">District 96 School Locator</a>,
       and this demo should not be used for emergency planning.</div>`;
 
+    // "During its remodel (expected 2027–28), crews move to 51 Raupp Blvd · 8 min"
+    const altLine = (r) => {
+      if (!r.alt) return "";
+      const a = r.alt, when = /2027/.test(r.p.status || "") ? " (expected 2027–28)" : "";
+      const time = a.tt ? fmtTime(a.tt[0]) : `${mi(a.d)} straight`;
+      return `<div class="s alt">During its remodel${when}, crews move to ${esc(a.p.address)} · ${time}</div>`;
+    };
+
     function responderRows(list, kind) {
       return list.map((r) => {
         const p = r.p;
@@ -978,9 +995,9 @@
           : `${r.tt ? `<div class="t">${fmtTime(r.tt[0])}</div>` : ""}${kind === "hospital"
             ? `<button class="link-btn" data-route-resp="${r.i}" title="Turn-by-turn drive from this school to the hospital">Directions</button>` : ""}`;
         return `<div class="resp-row">
-          <button class="row-btn${S.shown.has(r.i) ? " on" : ""}" data-resp="${r.i}" title="Show on map">
+          <button class="row-btn${S.shown.has(r.i) ? " on" : ""}" data-resp="${r.i}" title="${r.alt ? "Show both locations on map" : "Show on map"}">
             <span class="ic ${kind}">${svg(RESP[kind].icon)}</span>
-            <span class="main"><div>${esc(t)}</div><div class="s">${esc([s, dist].filter(Boolean).join(" · "))}</div></span>
+            <span class="main"><div>${esc(t)}</div><div class="s">${esc([s, dist].filter(Boolean).join(" · "))}</div>${altLine(r)}</span>
           </button>
           <div class="end-col">${end}</div>
         </div>`;
@@ -1007,7 +1024,7 @@
         att = `<div class="muted">No attendance zone (administration).</div>`;
       }
 
-      const all = [...R.fire, ...R.police, ...R.hospital];
+      const all = expandAlts([...R.fire, ...R.police, ...R.hospital]);
       const allShown = all.length && all.every((r) => S.shown.has(r.i));
       const group = (kind, title, agency, dispatch, list) => list.length ? `
         <div class="group">
@@ -1105,7 +1122,7 @@
       }
       if (d.resp) {
         const r = allFor(id).find((x) => x.i === Number(d.resp));
-        return r && showResponders([r], r.i);
+        return r && showResponders(r.alt ? [r, r.alt] : [r], r.i);
       }
       if (d.action === "back") return clearSelection(true, true);
       const here = selectedPlace();
@@ -1244,9 +1261,10 @@
       });
       if (hits.addrCount > addrHits) html += `<li class="empty">${fmt(hits.addrCount - addrHits)} more addresses. Keep typing to narrow the list.</li>`;
       if (looksLikeAddress(q) && !addrHits) {
-        // A house number was typed and no district address has it. Typos and newer homes land here too, so don't say it's outside the district.
+        // A house number was typed and no district address has it. Typos and very new homes land here too, so don't say it's outside the district.
+        // (The address list is Lake County's, downloaded Dec 2026; only the school street list is from 2021.)
         html += `<li class="empty miss"><b>No District 96 address matches “${esc(q)}”.</b>
-          Check the house number and street. Homes built after 2021 may not be listed yet.</li>`;
+          Check the house number and street. A brand-new home may not be in the county's address list yet.</li>`;
       } else if (!hits.length) {
         html = `<li class="empty">No matches for “${esc(q)}”.</li>`;
       }
