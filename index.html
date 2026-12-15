@@ -96,6 +96,16 @@
     #p-body .demo-note { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; }
     .demo-note b { color: var(--ink); font-weight: 650; }
     .demo-note a { color: var(--accent); }
+    .eye-btn {
+      display: inline-grid; place-items: center; width: 22px; height: 18px; padding: 0; margin: 0 1px; vertical-align: -4px;
+      border: 0; border-radius: 5px; background: transparent; color: var(--muted); cursor: pointer;
+    }
+    .eye-btn svg { width: 15px; height: 15px; fill: currentColor; }
+    .eye-btn:hover { background: var(--hover); color: var(--ink); }
+    .eye-btn[aria-expanded="true"] { background: #eef4fb; color: var(--accent); }
+    .sources { display: grid; grid-template-columns: 96px 1fr; gap: 5px 10px; margin: 8px 0 0; padding: 9px 10px; border-radius: 8px; background: var(--hover); line-height: 1.35; }
+    .sources dt { color: var(--ink); font-weight: 600; }
+    .sources dd { margin: 0; }
     .resp-note b { color: var(--ink); font-weight: 600; }
     .end-col .t.lbl { font-size: var(--fs-sm); font-weight: 550; color: var(--muted); white-space: nowrap; }
 
@@ -525,6 +535,7 @@
       selView: null,
       toolView: null,
       travel: null,
+      showSources: false,
       mode: (() => { try { return localStorage.getItem("kcsd96.mode") || "driving-car"; } catch (e) { return "driving-car"; } })(),
       lookup: null,
       content: {},
@@ -946,9 +957,34 @@
     }
 
     const LOCATOR_URL = "https://locator.pea.powerschool.com/?studyId=192616";
-    const demoNote = () => `<div class="demo-note">Data comes from different sources and dates (2021–2026).
+    const OSM_CREDIT = `© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors`;
+    const ORS_CREDIT = `© <a href="https://openrouteservice.org" target="_blank" rel="noopener">openrouteservice.org</a> by HeiGIT`;
+    const SOURCES = [
+      ["School locations", "NCES EDGE, 2024–25"],
+      ["School details and enrollment", "NCES Common Core of Data, 2024–25; KCSD 96"],
+      ["Building footprints", `${OSM_CREDIT}, Overture Maps Foundation`],
+      ["Campus parcels", "Lake County, IL GIS"],
+      ["Attendance zones and district boundary", "KCSD 96 street list (Jan 2021); Lake County, IL GIS address points"],
+      ["Address search", "Lake County, IL GIS address points"],
+      ["Fire and police stations", "Lake County, IL GIS; USGS National Structures Dataset; U.S. Census Bureau Geocoder"],
+      ["Hospitals", "Lake County, IL GIS; USGS National Structures Dataset"],
+      ["Trauma and pediatric levels", "Illinois Department of Public Health"],
+      ["Drive times, directions and travel time", `${ORS_CREDIT}, map data ${OSM_CREDIT}`],
+      ["Basemaps", `${OSM_CREDIT}; USGS The National Map`],
+    ];
+    const EYE_ICON = "M12 4.5C7 4.5 2.7 7.6 1 12c1.7 4.4 6 7.5 11 7.5s9.3-3.1 11-7.5c-1.7-4.4-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z";
+    const eyeLabel = () => (S.showSources ? "Hide data sources" : "Show data sources");
+    const sourcesHtml = () => (S.showSources ? `<dl class="sources">${SOURCES.map(([layer, credit]) => `<dt>${layer}</dt><dd>${credit}</dd>`).join("")}</dl>` : "");
+    const demoNote = () => `<div class="demo-note">Data comes from different sources and dates (2016–2026).<button class="eye-btn" data-action="sources" aria-expanded="${S.showSources}" aria-label="${eyeLabel()}" title="${eyeLabel()}">${svg(EYE_ICON)}</button>
       Confirm school assignments with the <a href="${LOCATOR_URL}" target="_blank" rel="noopener">District 96 School Locator</a>,
-      and this demo should not be used for emergency planning.</div>`;
+      and this demo should not be used for emergency planning.${sourcesHtml()}</div>`;
+
+    function toggleSources() {
+      S.showSources = !S.showSources;
+      renderPanel(true);
+      body.querySelector(".eye-btn").focus({ preventScroll: true });
+      if (S.showSources) body.querySelector(".demo-note").scrollIntoView({ block: "start" });
+    }
 
     const altLine = (r) => {
       if (!r.alt) return "";
@@ -1075,6 +1111,7 @@
     function renderPanel(keepScroll = false) {
       const view = S.tool || (S.selected ? `${S.selected.type}:${S.selected.id || S.selected.row?.a}` : "home");
       if (view !== lastView && view !== "home") setCollapsed(false);
+      if (view !== lastView) S.showSources = false;
       lastView = view;
       const top = body.scrollTop, sel = S.selected;
       body.innerHTML = S.tool === "directions" ? directionsHtml() : S.tool === "isochrone" ? isoHtml()
@@ -1102,6 +1139,7 @@
         return r && showResponders(r.alt ? [r, r.alt] : [r], r.i);
       }
       if (d.action === "back") return clearSelection(true, true);
+      if (d.action === "sources") return toggleSources();
       const here = selectedPlace();
       if (d.action === "dir-to") return openDirections({ to: here });
       if (d.action === "dir-from") return openDirections({ from: here });
