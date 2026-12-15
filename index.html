@@ -7,17 +7,14 @@
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-  <!-- Draws routes with draggable stops; the routes themselves come from openrouteservice -->
   <script src="https://cdn.jsdelivr.net/npm/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
 
   <style>
-    /* One type system for the whole page: panel, layer menu, popups, tooltips,
-       labels, scale bar and credits all use these. */
     :root {
       --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      --fs: 13px;        /* body text */
-      --fs-sm: 12px;     /* secondary text, section titles */
-      --fs-title: 15px;  /* names of schools, addresses, facilities */
+      --fs: 13px;
+      --fs-sm: 12px;
+      --fs-title: 15px;
       --ink: #1f2933;
       --muted: #5f6b76;
       --line: #e5e7eb;
@@ -90,8 +87,6 @@
     .eyebrow { font-size: var(--fs-sm); font-weight: 700; letter-spacing: .3px; color: var(--accent); margin-bottom: 1px; }
     .demo-note { margin-top: 10px; font-size: var(--fs-sm); color: var(--muted); line-height: 1.45; }
 
-    /* Subtle dividers in the side panel: a hairline above each section and between list rows.
-       Margins are trimmed to match, so the panel stays the same height. */
     #p-body .section-title { border-top: 1px solid var(--line); margin-top: 7px; padding-top: 7px; }
     #p-body > .section-title:first-child { border-top: 0; margin-top: 14px; padding-top: 0; }
     #p-body .list > .row-btn + .row-btn,
@@ -104,7 +99,6 @@
     .resp-note b { color: var(--ink); font-weight: 600; }
     .end-col .t.lbl { font-size: var(--fs-sm); font-weight: 550; color: var(--muted); white-space: nowrap; }
 
-    /* Collapse button: the panel folds down to the title, search and tools */
     .p-title { display: flex; align-items: flex-start; gap: 8px; }
     .p-title > div { flex: 1; min-width: 0; }
     .collapse-btn {
@@ -172,7 +166,6 @@
       text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff; pointer-events: none;
       transform: translate(-50%, -50%); display: inline-block;
     }
-    /* School markers: color = which school, shape + letter = level */
     .sm {
       height: 22px; min-width: 22px; padding: 0 4px; border-radius: 50%; display: grid; place-items: center;
       color: #fff; font: 700 11px/1 var(--font); letter-spacing: .2px; border: 2px solid #fff;
@@ -196,8 +189,6 @@
     .end-col { flex: none; text-align: right; min-width: 52px; }
     .end-col .t { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-    /* Mute the busy OSM colors a bit so the school layers stand out.
-       Delete this rule for the stock OSM look. */
     .basemap-streets { filter: saturate(0.55) brightness(1.03); }
 
     /* ---------- Leaflet controls, popups, tooltips ---------- */
@@ -228,7 +219,6 @@
       border: none; border-radius: 6px; box-shadow: 0 1px 6px rgba(0,0,0,.2); padding: 3px 8px;
     }
 
-    /* No focus box around shapes and markers when they're clicked */
     .leaflet-container .leaflet-interactive:focus,
     .leaflet-container .leaflet-marker-icon:focus { outline: none; }
 
@@ -287,8 +277,7 @@
     .pick-list .row-btn + .row-btn { box-shadow: inset 0 1px 0 #eef0f3; }
     .pick-list .row-btn:hover, .pick-list .row-btn:hover + .row-btn { box-shadow: none; }
 
-    /* Short screens (13" laptops, browser zoom): tighter spacing so the home panel
-       fits without scrolling. */
+    /* ---------- Small screens ---------- */
     @media (max-height: 820px) {
       .p-head { padding: 8px 14px 7px; }
       .p-head .sub { display: none; }
@@ -348,9 +337,6 @@
     // ---------------------------------------------------------------
     // Basemaps
     // ---------------------------------------------------------------
-    // Raster (image) tiles, so Leaflet moves the basemap and the data together.
-    // Standard OSM tiles are fine for light/demo use; see
-    // https://operations.osmfoundation.org/policies/tiles/ before heavy use.
     const BASEMAP = {
       url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors',
@@ -369,42 +355,38 @@
       parcels: "data/D96_School_Parcels.geojson",
       stations: "data/D96_fire_police_stations.geojson",
       hospitals: "data/D96_relevant_hospitals.geojson",
-      boundary: "data/KCSD96_district_boundary.geojson",  // union of the elementary zones
+      boundary: "data/KCSD96_district_boundary.geojson",
       zonesElem: "data/KCSD96_zones_elementary.geojson",
       zonesMiddle: "data/KCSD96_zones_middle.geojson",
-      lookup: "data/KCSD96_address_lookup.json",          // compact KCSD96_addresses_tagged, for search
-      travel: "data/KCSD96_travel_times.json",            // facility -> school times, calculated once (no live API use)
+      lookup: "data/KCSD96_address_lookup.json",
+      travel: "data/KCSD96_travel_times.json",
     };
 
-    // openrouteservice, for directions and travel-time areas (same service as the
-    // statewide map). Anyone who opens this page can read this key.
     const ORS_API_KEY = "eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6ImRhYWUzZDEzM2QyOTQyODlhNWQ4MmUzYTAyZTRhYWU0IiwiaCI6Im11cm11cjY0In0=";
-    const ORS = "https://api.heigit.org/openrouteservice";   // api.openrouteservice.org was retired in Sept 2026
+    const ORS = "https://api.heigit.org/openrouteservice";
     const GEOCODER = "https://api.heigit.org/pelias/v1/search";
-    const GEOCODE_RECT = { min_lon: -88.6, min_lat: 41.6, max_lon: -87.4, max_lat: 42.6 }; // keeps lookups near the district
+    const GEOCODE_RECT = { min_lon: -88.6, min_lat: 41.6, max_lon: -87.4, max_lat: 42.6 };
     const PROFILES = [["driving-car", "Drive", "drive"], ["foot-walking", "Walk", "walk"], ["cycling-regular", "Bike", "bike"]];
     const MODE_WORD = { "driving-car": "driving", "foot-walking": "walking", "cycling-regular": "biking" };
     const BAND_COLORS = ["#1a9850", "#91cf60", "#d9ef8b", "#fee08b", "#fc8d59", "#d73027", "#a50026", "#7f0026", "#5c0026", "#3d0019"];
     const MAX_STOPS = 8;
 
     const ZOOM = {
-      pointsMax: 14,     // school points at zoom <= 14
-      footprintsMin: 15, // footprints at zoom >= 15
-      parcelsMin: 14,    // parcels at zoom >= 14
-      zoneLabelsMax: 14, // zone labels hidden once footprints take over
-      campus: 17,        // how close to zoom when a school is selected
+      pointsMax: 14,
+      footprintsMin: 15,
+      parcelsMin: 14,
+      zoneLabelsMax: 14,
+      campus: 17,
     };
 
-    // Color = which school, used everywhere (marker, building, parcel, zone, panel).
     const SCHOOL_COLORS = {
-      WG: "#8E6CC9",                                              // early learning
-      CM: "#B8860B", IH: "#3D85C6", KC: "#4E9A3A", P: "#D3517A",  // elementary
-      TG: "#D4692A", WL: "#1F9488",                               // middle
-      DO: "#5B6770",                                              // district office
+      WG: "#8E6CC9",
+      CM: "#B8860B", IH: "#3D85C6", KC: "#4E9A3A", P: "#D3517A",
+      TG: "#D4692A", WL: "#1F9488",
+      DO: "#5B6770",
     };
     const schoolColor = (id) => SCHOOL_COLORS[id] || "#6B7280";
 
-    // Shape + letter = level.
     const LEVELS = {
       "Early Learning":  { label: "Early learning",  letter: "EL", shape: "pill" },
       "Elementary":      { label: "Elementary",      letter: "E",  shape: "" },
@@ -426,6 +408,7 @@
     };
     const HOME_ICON = "M12 3 3 10.5V21h6.5v-6h5v6H21V10.5z";
     const NEAREST_HOSPITALS = 3;
+    const MAX_ANIMATED_ZOOM = 1;
 
     // ---------------------------------------------------------------
     // Helpers
@@ -437,13 +420,13 @@
     const svg = (d) => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
     const sentence = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : "");
 
-    function shade(hex, amt = 0.45) { // mix toward black
+    function shade(hex, amt = 0.45) {
       const n = parseInt(hex.slice(1), 16);
       const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v * (1 - amt)));
       return "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
     }
 
-    function miles(a, b) { // straight-line distance
+    function miles(a, b) {
       const R = 3958.8, toR = Math.PI / 180;
       const dLat = (b.lat - a.lat) * toR, dLng = (b.lng - a.lng) * toR;
       const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * toR) * Math.cos(b.lat * toR) * Math.sin(dLng / 2) ** 2;
@@ -453,8 +436,6 @@
     const shortName = (n) => n.replace(/\s+(Elementary|Middle)( School)?$/i, "");
     const schoolName = (code) => S.schools[code]?.p.sch_name || S.zoneInfo[code]?.school || code;
 
-    // Label point inside a (multi)polygon: grid-search the largest part for the
-    // point farthest from any edge, so labels never land outside an odd shape.
     function labelPoint(geom) {
       const polys = geom.type === "Polygon" ? [geom.coordinates] : geom.coordinates;
       const ringArea = (r) => Math.abs(r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
@@ -495,14 +476,30 @@
     L.control.zoom({ position: "bottomright" }).addTo(map);
     L.control.scale({ position: "bottomleft", imperial: true, metric: false }).addTo(map);
 
-    const streets = L.tileLayer(BASEMAP.url, {
-      attribution: BASEMAP.attribution, maxNativeZoom: 19, maxZoom: 20, className: "basemap-streets",
+    const MUTE = "saturate(0.55) brightness(1.03)";
+    const canMuteTiles = "filter" in CanvasRenderingContext2D.prototype;
+    const MutedTileLayer = L.TileLayer.extend({
+      createTile(coords, done) {
+        const tile = document.createElement("canvas"), img = new Image();
+        tile.width = tile.height = 256;
+        img.onload = () => {
+          const ctx = tile.getContext("2d");
+          ctx.filter = MUTE;
+          ctx.drawImage(img, 0, 0, 256, 256);
+          done(null, tile);
+        };
+        img.onerror = (err) => done(err, tile);
+        img.src = this.getTileUrl(coords);
+        return tile;
+      },
+    });
+    const streets = new (canMuteTiles ? MutedTileLayer : L.TileLayer)(BASEMAP.url, {
+      attribution: BASEMAP.attribution, maxNativeZoom: 19, maxZoom: 20, className: canMuteTiles ? "" : "basemap-streets",
     }).addTo(map);
     const aerial = L.tileLayer(AERIAL.url, {
-      attribution: AERIAL.attribution, maxNativeZoom: 16, maxZoom: 20, // service is cached to level 16
+      attribution: AERIAL.attribution, maxNativeZoom: 16, maxZoom: 20,
     });
 
-    // Draw order, bottom to top.
     [["iso", 403], ["zones", 405], ["boundary", 408], ["parcels", 410], ["footprints", 420], ["links", 425], ["route", 427], ["points", 430], ["labels", 435], ["responders", 440], ["pin", 450]]
       .forEach(([name, z]) => (map.createPane(name).style.zIndex = z));
     map.getPane("labels").style.pointerEvents = "none";
@@ -511,23 +508,23 @@
     // State
     // ---------------------------------------------------------------
     const S = {
-      schools: {},          // sch_id -> { p: props, latlng }
-      zoneInfo: {},         // code -> zone props (+ kind)
+      schools: {},
+      zoneInfo: {},
       zoneLayers: { elem: {}, middle: {} },
       zoneGroups: { elem: L.layerGroup(), middle: L.layerGroup() },
       zoneLabels: { elem: L.layerGroup(), middle: L.layerGroup() },
-      zoneMode: "district", // "district" | "elem" | "middle"
-      boundary: null,       // boundary feature properties
-      responders: [],       // { i, kind, p, latlng, temp }
-      selected: null,       // { type: "school", id } | { type: "address", row }
-      selLayer: L.layerGroup().addTo(map),   // address pin + lines
-      respLayer: L.layerGroup().addTo(map),  // responders shown on request
-      shown: new Map(),     // responder index -> marker
-      focusLayer: L.layerGroup().addTo(map), // a facility picked from search
-      tool: null,           // "directions" | "isochrone" | null
-      selView: null,        // map view to return to when leaving a school/address
-      toolView: null,       // map view to return to when closing a tool
-      travel: null,         // precomputed facility -> school travel times
+      zoneMode: "district",
+      boundary: null,
+      responders: [],
+      selected: null,
+      selLayer: L.layerGroup().addTo(map),
+      respLayer: L.layerGroup().addTo(map),
+      shown: new Map(),
+      focusLayer: L.layerGroup().addTo(map),
+      tool: null,
+      selView: null,
+      toolView: null,
+      travel: null,
       mode: (() => { try { return localStorage.getItem("kcsd96.mode") || "driving-car"; } catch (e) { return "driving-car"; } })(),
       lookup: null,
       content: {},
@@ -540,7 +537,6 @@
 
     function buildBoundary(fc) {
       S.boundary = fc.features[0].properties;
-      // white halo under a dark line reads well on both streets and aerial
       L.geoJSON(fc, { interactive: false, style: { pane: "boundary", color: "#ffffff", weight: 6, opacity: 0.8, fill: false } }).addTo(boundaryGroup);
       L.geoJSON(fc, { interactive: false, style: { pane: "boundary", color: BOUNDARY_COLOR, weight: 2.5, opacity: 0.9, fillColor: BOUNDARY_COLOR, fillOpacity: 0.04 } }).addTo(boundaryGroup);
     }
@@ -554,7 +550,6 @@
 
     function zoneStyle(code) {
       const near = map.getZoom() >= ZOOM.footprintsMin, hl = highlightedZone();
-      // Every zone edge is the same thin gray line; the district boundary (drawn above) stays darkest.
       let fillOpacity = near ? 0.10 : 0.24, weight = 1, color = ZONE_EDGE, opacity = 0.55;
       if (hl) {
         if (code === hl) { fillOpacity = near ? 0.16 : 0.34; weight = near ? 2 : 3; color = shade(schoolColor(code), 0.2); opacity = 0.95; }
@@ -567,7 +562,7 @@
       const hl = highlightedZone();
       for (const kind of ["elem", "middle"]) for (const [code, layer] of Object.entries(S.zoneLayers[kind])) {
         layer.setStyle(zoneStyle(code));
-        if (code === hl) layer.bringToFront(); // keep the highlighted outline on top of its neighbors' edges
+        if (code === hl) layer.bringToFront();
       }
     }
 
@@ -589,7 +584,8 @@
         S.zoneInfo[code] = { ...p, code, kind };
         const layer = L.geoJSON(f, { style: () => zoneStyle(code) });
         layer.bindTooltip(`${esc(schoolName(code))} attendance zone · ${fmt(p.addresses)} addresses`, { className: "school-tip", sticky: true });
-        layer.on("click", () => selectSchool(code));
+        layer.on("click", () => { layer.closeTooltip(); selectSchool(code); });
+        layer.on("dblclick", L.DomEvent.stop);
         layer.on("mouseover", () => !highlightedZone() && layer.setStyle({ fillOpacity: map.getZoom() >= ZOOM.footprintsMin ? 0.16 : 0.36 }));
         layer.on("mouseout", () => layer.setStyle(zoneStyle(code)));
         S.zoneGroups[kind].addLayer(layer);
@@ -604,7 +600,6 @@
     // ---------------------------------------------------------------
     // School layers (points / footprints / parcels)
     // ---------------------------------------------------------------
-    // Shared buildings/parcels arrive as duplicate geometries; merge them.
     function mergeSharedGeometries(fc) {
       const byGeom = new Map();
       for (const f of fc.features) {
@@ -626,7 +621,6 @@
         L.DomEvent.stopPropagation(e);
         const list = schoolsOf(feature.properties);
         if (list.length < 2 || S.tool) return selectSchool(feature.properties.sch_id);
-        // Two schools in one building: let the person pick which page to open.
         layer.closeTooltip();
         const cur = S.selected?.type === "school" ? S.selected.id : null;
         L.popup({ className: "pick-popup", offset: [0, -4] }).setLatLng(e.latlng).setContent(`
@@ -642,7 +636,6 @@
         pointToLayer: (f, latlng) => {
           const l = levelInfo(f.properties.sch_level);
           const w = l.letter.length > 1 ? 30 : l.shape === "office" ? 18 : 22, h = l.shape === "office" ? 18 : 22;
-          // Schools a few dozen yards apart (shared buildings/campuses) sit side by side instead of stacking.
           const near = fc.features.find((g) => g !== f && miles(latlng, L.latLng(g.geometry.coordinates[1], g.geometry.coordinates[0])) < 0.08);
           const dx = near ? (f.geometry.coordinates[0] <= near.geometry.coordinates[0] ? -12 : 12) : 0;
           return L.marker(latlng, {
@@ -684,8 +677,6 @@
       });
     }
 
-    // Each school overlay is a group the layer menu toggles; its content is
-    // only attached while the zoom is in range.
     const groups = { points: L.layerGroup(), footprints: L.layerGroup(), parcels: L.layerGroup() };
     const visibleAt = {
       points: (z) => z <= ZOOM.pointsMax,
@@ -713,7 +704,6 @@
     // ---------------------------------------------------------------
     const allStations = L.layerGroup(), allHospitals = L.layerGroup();
 
-    // Keep popups clear of the side panel and the layer menu when they auto-pan.
     function popupOpts() {
       const panel = document.getElementById("panel").getBoundingClientRect();
       const menu = layerMenu.getContainer().getBoundingClientRect();
@@ -725,7 +715,6 @@
       };
     }
 
-    // Provider name only: drops parentheticals, dates and "queried/accessed/exported" notes.
     const cleanSource = (s) => String(s || "").replace(/\s*\([^)]*\)/g, "").replace(/,?\s*(queried|accessed|exported)\b.*$/i, "").trim();
 
     function respIcon(kind, temp) {
@@ -757,7 +746,6 @@
         : /headquarters/i.test(p.feature_kind || "") && r.kind === "police"
         ? "Administrative office, not a response location. Deputies respond from patrol." : "";
       const sel = S.selected?.type === "school" ? S.schools[S.selected.id] : null;
-      // Only hospitals get directions (from the school). Fire and police come to the school, so nobody routes to them.
       const action = sel && r.kind === "hospital" ? `<div class="pp-actions"><button class="link-btn" data-route="${r.i}">Directions from ${esc(sel.p.sch_name)}</button></div>` : "";
       return `<div class="pp-name">${esc(title)}</div><div class="muted">${esc(sub)}</div>
         <table class="pp-table">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>
@@ -770,8 +758,6 @@
         i: S.responders.length, kind, p: f.properties, temp,
         latlng: L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]),
       });
-      // in_service "no" = closed for now. A record with temp_for is a station's temporary site during a remodel:
-      // it gets a dashed marker, and the panel shows it under its station instead of as a row of its own.
       for (const f of stations.features.filter((f) => f.properties.in_service !== "no")) add(f.properties.agency_type === "Law Enforcement" ? "police" : "fire", f, /temporary/i.test(f.properties.feature_kind || ""));
       for (const f of hospitals.features) add("hospital", f);
       for (const r of S.responders) {
@@ -781,22 +767,16 @@
       }
     }
 
-    // Preferred travel mode (Drive/Walk/Bike), remembered between visits.
     function setMode(mode) {
       S.mode = mode;
-      try { localStorage.setItem("kcsd96.mode", mode); } catch (e) { /* private mode etc. */ }
+      try { localStorage.setItem("kcsd96.mode", mode); } catch (e) {}
     }
-    // [seconds, road miles] driving from a facility to a school, if precomputed. Emergency
-    // response is drive-only: walk and bike times from a fire station or hospital mean nothing.
     const travelTo = (r, id) => S.travel?.profiles?.["driving-car"]?.[r.p.station_name || r.p.name]?.[id] || null;
-    // Sheriff locations: deputies respond from patrol, so a drive time from the building
-    // would read as a (misleading) response time. The panel shows a label instead.
     const sheriffRole = (r) => r.kind !== "police" ? null
       : /patrol base/i.test(r.p.feature_kind || "") ? "patrol"
       : /headquarters/i.test(r.p.feature_kind || "") ? "admin" : null;
 
     const normAgency = (s) => String(s || "").replace(/\s*\(.*?\)\s*$/, "").trim().toLowerCase();
-    // A station's temporary site (temp_for = that station's name) rides along as r.alt, so one station is one row.
     const expandAlts = (list) => list.flatMap((r) => (r.alt ? [r, r.alt] : [r]));
     function respondersFor(id) {
       const s = S.schools[id];
@@ -806,7 +786,7 @@
         const x = withDist0(r), a = alts.get(r.p.station_name);
         return a ? { ...x, alt: withDist0(a) } : x;
       };
-      const quick = (a, b) => (a.tt && b.tt ? a.tt[0] - b.tt[0] : a.d - b.d); // by travel time when known
+      const quick = (a, b) => (a.tt && b.tt ? a.tt[0] - b.tt[0] : a.d - b.d);
       const byTime = quick;
       return {
         fire: S.responders.filter((r) => r.kind === "fire" && !r.p.temp_for && normAgency(r.p.agency) === normAgency(s.p.fire_dist)).map(withDist).sort(byTime),
@@ -816,7 +796,6 @@
     }
     const allFor = (id) => { const R = respondersFor(id); return expandAlts([...R.fire, ...R.police, ...R.hospital]); };
 
-    // Responders are only drawn when the user asks (row click or "Show all on map").
     function showResponders(list, openPopupFor = null) {
       const s = S.schools[S.selected.id];
       for (const r of list) {
@@ -827,8 +806,8 @@
         S.respLayer.addLayer(line).addLayer(marker);
         S.shown.set(r.i, marker);
       }
-      fitWithPanel([s.latlng, ...list.map((r) => r.latlng)], 16);
       if (openPopupFor != null) map.once("moveend", () => S.shown.get(openPopupFor)?.fire("click"));
+      fitWithPanel([s.latlng, ...list.map((r) => r.latlng)], 16);
       renderPanel(true);
     }
     function hideResponders() { S.respLayer.clearLayers(); S.shown.clear(); }
@@ -836,14 +815,18 @@
     // ---------------------------------------------------------------
     // Selection
     // ---------------------------------------------------------------
+    const moveOptions = (zoom) => (Math.abs(zoom - map.getZoom()) > MAX_ANIMATED_ZOOM ? { animate: false } : {});
+    const moveTo = (center, zoom) => map.setView(center, zoom, moveOptions(zoom));
+
     function fitWithPanel(latlngsOrBounds, maxZoom = 15) {
       const panel = document.getElementById("panel").getBoundingClientRect();
       const wide = panel.width < window.innerWidth * 0.6;
       const b = latlngsOrBounds instanceof L.LatLngBounds ? latlngsOrBounds : L.latLngBounds(latlngsOrBounds);
-      // Keep clear of the layer menu too, when it's open on the right.
       const menu = document.querySelector(".leaflet-control-layers-expanded")?.getBoundingClientRect();
       const right = wide && menu ? window.innerWidth - menu.left + 20 : 60;
-      map.fitBounds(b, { paddingTopLeft: wide ? [panel.right + 30, 40] : [30, panel.bottom + 30], paddingBottomRight: [right, 40], maxZoom });
+      const topLeft = L.point(wide ? [panel.right + 30, 40] : [30, panel.bottom + 30]), bottomRight = L.point(right, 40);
+      const zoom = Math.min(maxZoom, map.getBoundsZoom(b, false, topLeft.add(bottomRight)));
+      map.fitBounds(b, { paddingTopLeft: topLeft, paddingBottomRight: bottomRight, maxZoom, ...moveOptions(zoom) });
     }
 
     function campusBounds(id) {
@@ -861,9 +844,8 @@
     }
 
     const saveView = () => ({ center: map.getCenter(), zoom: map.getZoom() });
-    const restoreView = (v) => v && map.flyTo(v.center, v.zoom, { duration: 0.6 });
+    const restoreView = (v) => v && moveTo(v.center, v.zoom);
 
-    // restore = true when the user leaves the view (Back, Esc): zoom back to where they were.
     function clearSelection(render = true, restore = false) {
       if (S.selected?.type === "address") clearSearch();
       S.selected = null;
@@ -893,7 +875,6 @@
       if (!sel || sel.type !== "address") return;
       S.selLayer.clearLayers();
       const row = sel.row, at = L.latLng(row.lat, row.lon);
-      // A grade tag on each assigned school (no lines: they read like routes).
       for (const [grade, code, side] of assignedSchools(row)) {
         const s = S.schools[code];
         L.marker(s.latlng, {
@@ -907,7 +888,6 @@
       }).addTo(S.selLayer);
     }
 
-    // [grade label, school id, tag side] for an address's D96 schools.
     function assignedSchools(row) {
       const ec = Object.values(S.schools).find((s) => s.p.sch_level === "Early Learning")?.p.sch_id;
       return [["PK–K", ec, "right"], ["1–5", row.e, "left"], ["6–8", row.m, "right"]].filter(([, c]) => S.schools[c]);
@@ -970,7 +950,6 @@
       Confirm school assignments with the <a href="${LOCATOR_URL}" target="_blank" rel="noopener">District 96 School Locator</a>,
       and this demo should not be used for emergency planning.</div>`;
 
-    // "During its remodel (expected 2027–28), crews move to 51 Raupp Blvd · 8 min"
     const altLine = (r) => {
       if (!r.alt) return "";
       const a = r.alt, when = /2027/.test(r.p.status || "") ? " (expected 2027–28)" : "";
@@ -1083,8 +1062,6 @@
     }
 
     // ---- Collapsible panel ----
-    // Phones start folded so the map shows; opening a school, an address or a tool
-    // unfolds it again, since that's what the person asked to see.
     const panelEl = document.getElementById("panel"), toggleBtn = document.getElementById("panel-toggle");
     function setCollapsed(on) {
       panelEl.classList.toggle("collapsed", on);
@@ -1146,7 +1123,7 @@
     // Address search
     // ---------------------------------------------------------------
     const input = document.getElementById("search"), list = document.getElementById("results"), clearBtn = document.getElementById("search-clear");
-    let lookupPromise = null, hits = [], active = -1, picked = false;  // picked: moved with arrow keys
+    let lookupPromise = null, hits = [], active = -1, picked = false;
 
     function loadLookup() {
       lookupPromise ||= fetch(DATA.lookup).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((j) => {
@@ -1161,12 +1138,6 @@
     }
 
     // ---- Address matching ----
-    // Strict on purpose, so a family never gets another address's schools:
-    // - a house number typed first must equal the address's number (21 never finds 3121);
-    // - N/S/E/W and numbers must match a whole word (S never matches the s in "Heights");
-    // - other words must match the start of a word, and each address word is used once,
-    //   so "Arlington Heights Rd, Arlington Heights" needs "Arlington Heights" twice.
-    // The last word may be partial while the person is still typing.
     const DIRS = { n: "n", s: "s", e: "e", w: "w", north: "n", south: "s", east: "e", west: "w" };
     const SUFFIX = {
       road: "rd", drive: "dr", lane: "ln", court: "ct", circle: "cir", terrace: "ter", way: "way", boulevard: "blvd",
@@ -1180,14 +1151,13 @@
       const raw = q.toLowerCase().replace(/#/g, " # ").replace(/[.,]/g, " ").split(/\s+/).filter(Boolean);
       const toks = [];
       for (let i = 0; i < raw.length; i++) {
-        if (UNIT.has(raw[i])) { i++; continue; }   // units are collapsed in the lookup
+        if (UNIT.has(raw[i])) { i++; continue; }
         if (!DROP.has(raw[i])) toks.push(raw[i]);
       }
       const num = /^\d+$/.test(toks[0] || "") ? toks.shift() : null;
       return { num, toks };
     }
 
-    // Can query word t (the last, possibly partial, word if `last`) be this address word w?
     function wordFits(t, w, last) {
       if (w === t || SUFFIX[t] === w || (DIRS[t] && t.length > 1 && DIRS[t] === w)) return true;
       if (/^\d+$/.test(t) || (t.length === 1 && DIRS[t])) return last && w.startsWith(t);
@@ -1198,7 +1168,6 @@
       if (num && item.num !== num) return false;
       const used = new Array(item.words.length).fill(false);
       const lastTok = toks[toks.length - 1];
-      // Longest words first, so a short word can't take the address word a longer one needs.
       const order = toks.map((t, i) => [t, i === toks.length - 1]).sort((a, b) => b[0].length - a[0].length);
       for (const [t, last] of order) {
         const j = item.words.findIndex((w, k) => !used[k] && wordFits(t, w, last));
@@ -1208,7 +1177,6 @@
       return true;
     }
 
-    // Typed-number queries keep the typed house number; street-only queries list the street.
     function findAddresses(q, limit = 400) {
       if (!S.lookup) return [];
       const { num, toks } = parseAddressQuery(q);
@@ -1221,7 +1189,6 @@
     }
     const looksLikeAddress = (q) => parseAddressQuery(q).num != null;
 
-    // One box searches schools, fire/police/hospitals and district addresses.
     const GROUPS = [["school", "Schools"], ["station", "Fire and police"], ["hospital", "Hospitals"], ["addr", "Addresses"]];
     function search(q) {
       const toks = q.toLowerCase().replace(/[.,#]/g, " ").split(/\s+/).filter(Boolean);
@@ -1261,8 +1228,6 @@
       });
       if (hits.addrCount > addrHits) html += `<li class="empty">${fmt(hits.addrCount - addrHits)} more addresses. Keep typing to narrow the list.</li>`;
       if (looksLikeAddress(q) && !addrHits) {
-        // A house number was typed and no district address has it. Typos and very new homes land here too, so don't say it's outside the district.
-        // (The address list is Lake County's, downloaded Dec 2026; only the school street list is from 2021.)
         html += `<li class="empty miss"><b>No District 96 address matches “${esc(q)}”.</b>
           Check the house number and street. A brand-new home may not be in the county's address list yet.</li>`;
       } else if (!hits.length) {
@@ -1272,8 +1237,6 @@
       list.style.display = "block";
     }
 
-    // Enter only picks for the person when the choice is unambiguous: they moved to a
-    // result with the arrow keys, there is just one result, or the top result isn't an address.
     function enterPick() {
       if (!hits.length) return;
       if (picked || hits.length === 1 || (hits[0].type !== "addr" && active === 0)) return choose(Math.max(active, 0));
@@ -1295,14 +1258,13 @@
       focusResponder(h.r);
     }
 
-    // A facility picked from search: drop its marker and open its details.
     function focusResponder(r) {
       S.focusLayer.clearLayers();
       const m = L.marker(r.latlng, { pane: "responders", icon: respIcon(r.kind, r.temp), zIndexOffset: 1000 })
         .on("click", function () { this.unbindPopup().bindPopup(responderPopup(r), popupOpts()).openPopup(); })
         .addTo(S.focusLayer);
-      map.flyTo(r.latlng, Math.max(map.getZoom(), 15), { duration: 0.8 });
       map.once("moveend", () => m.fire("click"));
+      moveTo(r.latlng, Math.max(map.getZoom(), 15));
     }
 
     input.addEventListener("focus", () => { loadLookup().catch(() => {}); if (input.value.trim()) showResults(); });
@@ -1341,7 +1303,6 @@
     const I = { profile: "driving-car", type: "time", ranges: "5, 10, 15", armed: false, at: null, label: "", bands: [], status: "", err: false };
     const isoLayer = L.featureGroup().addTo(map);
 
-    // The school or address currently open in the panel, as a place.
     function selectedPlace() {
       const sel = S.selected;
       if (sel?.type === "school") return { latlng: S.schools[sel.id].latlng, label: S.schools[sel.id].p.sch_name };
@@ -1349,7 +1310,6 @@
       return null;
     }
 
-    // Name a clicked spot after a nearby school if there is one.
     function nearbyLabel(ll) {
       const s = Object.values(S.schools).find((x) => miles(ll, x.latlng) < 0.06);
       return s ? s.p.sch_name : fmtLatLng(ll);
@@ -1394,7 +1354,6 @@
       renderPanel();
     }
 
-    // A school/address/facility chosen while a tool is open feeds the tool.
     function toolUsePlace(place) {
       if (S.tool === "isochrone") return dropIso(place.latlng, place.label);
       let i = D.stops.findIndex((s) => !s.latlng);
@@ -1404,7 +1363,6 @@
       if (D.stops.every((s) => s.latlng)) route();
     }
 
-    // Drive from the selected school to a hospital (the trip someone actually makes).
     function routeSchoolToHospital(r) {
       const s = S.selected?.type === "school" ? S.schools[S.selected.id] : null;
       if (!r || !s || r.kind !== "hospital") return;
@@ -1414,7 +1372,7 @@
 
     function openDirections({ from = null, to = null, go = false } = {}) {
       openTool("directions");
-      D.profile = "driving-car"; // emergency routes are drives
+      D.profile = "driving-car";
       D.stops = [from ? { ...from } : blankStop(), to ? { ...to } : blankStop()];
       D.result = null; setStatus(D, "");
       renderPanel();
@@ -1422,8 +1380,7 @@
       else body.querySelector(`.field[data-stop="${from ? 1 : 0}"]`)?.focus();
     }
 
-    // --- Directions -------------------------------------------------
-    // Leaflet Routing Machine draws the route; this router asks openrouteservice for it.
+    // ---- Directions ----
     const orsRouter = {
       options: { profile: "driving-car" },
       route(waypoints, callback, context) {
@@ -1487,7 +1444,6 @@
         if (S.tool === "directions") renderPanel(true);
         setStatus(D, e.error?.message || "Couldn't find a route.", true);
       });
-      // Dragging a stop marker updates that stop.
       D.control.on("waypointschanged", (e) => {
         let changed = false;
         (e.waypoints || []).forEach((w, i) => {
@@ -1507,8 +1463,8 @@
       setStatus(D, "Finding a route…");
       const cur = rc.getWaypoints().map((w) => w.latLng);
       const same = cur.length === D.stops.length && cur.every((ll, i) => ll && ll.equals(D.stops[i].latlng));
-      if (same) rc.route();                              // e.g. only the travel mode changed
-      else rc.setWaypoints(D.stops.map((s) => s.latlng)); // setting new stops routes by itself
+      if (same) rc.route();
+      else rc.setWaypoints(D.stops.map((s) => s.latlng));
     }
 
     function geocode(text) {
@@ -1523,7 +1479,6 @@
       }).catch(() => null);
     }
 
-    // Typed text -> place: coordinates, a school, a facility, a district address, then the geocoder.
     async function resolvePlace(text) {
       const t = text.trim(), lc = t.toLowerCase();
       const ll = parseLatLng(t);
@@ -1534,8 +1489,7 @@
         const r = S.responders.find((x) => (x.p.station_name || x.p.name).toLowerCase().includes(lc));
         if (r) return { latlng: r.latlng, label: r.p.station_name || r.p.name };
       }
-      try { await loadLookup(); } catch (e) { /* fall through to the geocoder */ }
-      // Same strict matching as the search box; only a single exact hit is used.
+      try { await loadLookup(); } catch (e) {}
       const found = looksLikeAddress(t) ? findAddresses(t, 2) : [];
       const a = found.length === 1 ? found[0] : null;
       if (a) return { latlng: L.latLng(a.lat, a.lon), label: `${a.a}, ${a.c}` };
@@ -1581,7 +1535,7 @@
         <div class="note">Type an address, a school or a facility, or pick a spot on the map. Clicking a school or searching also fills the next empty stop. Routes from openrouteservice.</div>`;
     }
 
-    // --- Travel-time areas (isochrones) ------------------------------
+    // ---- Travel-time areas (isochrones) ----
     function isoRanges() {
       const vals = [...new Set(I.ranges.split(",").map((v) => parseFloat(v)).filter((v) => v > 0))].sort((a, b) => a - b).slice(0, 10);
       return vals.map((v) => (I.type === "time" ? Math.round(v * 60) : Math.round(v * MI_M)));
@@ -1605,7 +1559,7 @@
       })
         .then((r) => r.json().then((j) => ({ ok: r.ok, j })).catch(() => ({ ok: false, j: null })))
         .then(({ ok, j }) => {
-          if (I.at !== at) return; // a newer request replaced this one
+          if (I.at !== at) return;
           if (!ok || !j?.features?.length) {
             const e = j && j.error;
             return setStatus(I, String((e && (e.message || e)) || "Couldn't build travel-time areas here."), true);
@@ -1656,7 +1610,7 @@
         <div class="note">Clicking a school or searching also places the starting point. Areas from openrouteservice, without traffic.</div>`;
     }
 
-    // --- Tool interactions -------------------------------------------
+    // ---- Tool interactions ----
     function toolClick(d) {
       if (d.action === "tool-close") return closeTool();
       if (S.tool === "directions") {
@@ -1692,7 +1646,6 @@
       if (e.target.id === "iso-ranges") { e.preventDefault(); if (I.at) dropIso(I.at, I.label); else { I.armed = true; updatePicking(); renderPanel(true); } }
     });
 
-    // Map clicks feed whichever tool is waiting for a point.
     map.on("click", (e) => {
       if (D.pick != null) {
         const i = D.pick;
@@ -1713,7 +1666,6 @@
       else { openTool("isochrone"); I.profile = S.mode; renderPanel(true); const h = selectedPlace(); if (h) dropIso(h.latlng, h.label); }
     });
 
-    // Buttons inside popups: "Directions from <school>" on hospitals, and the shared-building school picker.
     map.on("popupopen", (e) => {
       const el = e.popup.getElement();
       el?.querySelectorAll("[data-route]").forEach((b) =>
@@ -1723,7 +1675,7 @@
     });
 
     // ---------------------------------------------------------------
-    // Layer menu (same type and wording style as the panel)
+    // Layer menu
     // ---------------------------------------------------------------
     const layerMenu = L.control.layers(
       { "Streets": streets, "Aerial": aerial },
@@ -1766,7 +1718,7 @@
         fitWithPanel(L.geoJSON(boundary).getBounds(), 14);
         setZoneMode("district");
         applyZoomRules();
-        setTimeout(() => loadLookup().catch(() => {}), 1500); // warm the address list
+        setTimeout(() => loadLookup().catch(() => {}), 1500);
         getJson(DATA.travel).then((t) => { S.travel = t; if (S.selected?.type === "school") renderPanel(true); }).catch(() => {});
       })
       .catch((err) => {
