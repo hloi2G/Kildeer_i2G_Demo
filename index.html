@@ -96,13 +96,13 @@
     #p-body .demo-note { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; }
     .demo-note b { color: var(--ink); font-weight: 650; }
     .demo-note a { color: var(--accent); }
-    .eye-btn {
+    .info-btn {
       display: inline-grid; place-items: center; width: 22px; height: 18px; padding: 0; margin: 0 1px; vertical-align: -4px;
       border: 0; border-radius: 5px; background: transparent; color: var(--muted); cursor: pointer;
     }
-    .eye-btn svg { width: 15px; height: 15px; fill: currentColor; }
-    .eye-btn:hover { background: var(--hover); color: var(--ink); }
-    .eye-btn[aria-expanded="true"] { background: #eef4fb; color: var(--accent); }
+    .info-btn svg { width: 15px; height: 15px; fill: currentColor; }
+    .info-btn:hover { background: var(--hover); color: var(--ink); }
+    .info-btn[aria-expanded="true"] { background: #eef4fb; color: var(--accent); }
     .sources { display: grid; grid-template-columns: 96px 1fr; gap: 5px 10px; margin: 8px 0 0; padding: 9px 10px; border-radius: 8px; background: var(--hover); line-height: 1.35; }
     .sources dt { color: var(--ink); font-weight: 600; }
     .sources dd { margin: 0; }
@@ -972,17 +972,17 @@
       ["Drive times, directions and travel time", `${ORS_CREDIT}, map data ${OSM_CREDIT}`],
       ["Basemaps", `${OSM_CREDIT}; USGS The National Map`],
     ];
-    const EYE_ICON = "M12 4.5C7 4.5 2.7 7.6 1 12c1.7 4.4 6 7.5 11 7.5s9.3-3.1 11-7.5c-1.7-4.4-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z";
-    const eyeLabel = () => (S.showSources ? "Hide data sources" : "Show data sources");
+    const INFO_ICON = "M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z";
+    const sourcesLabel = () => (S.showSources ? "Hide data sources" : "Show data sources");
     const sourcesHtml = () => (S.showSources ? `<dl class="sources">${SOURCES.map(([layer, credit]) => `<dt>${layer}</dt><dd>${credit}</dd>`).join("")}</dl>` : "");
-    const demoNote = () => `<div class="demo-note">Data comes from different sources and dates (2016–2026).<button class="eye-btn" data-action="sources" aria-expanded="${S.showSources}" aria-label="${eyeLabel()}" title="${eyeLabel()}">${svg(EYE_ICON)}</button>
+    const demoNote = () => `<div class="demo-note">Data comes from different sources and dates (2016–2026).<button class="info-btn" data-action="sources" aria-expanded="${S.showSources}" aria-label="${sourcesLabel()}" title="${sourcesLabel()}">${svg(INFO_ICON)}</button>
       Confirm school assignments with the <a href="${LOCATOR_URL}" target="_blank" rel="noopener">District 96 School Locator</a>,
       and this demo should not be used for emergency planning.${sourcesHtml()}</div>`;
 
     function toggleSources() {
       S.showSources = !S.showSources;
       renderPanel(true);
-      body.querySelector(".eye-btn").focus({ preventScroll: true });
+      body.querySelector(".info-btn").focus({ preventScroll: true });
       if (S.showSources) body.querySelector(".demo-note").scrollIntoView({ block: "start" });
     }
 
