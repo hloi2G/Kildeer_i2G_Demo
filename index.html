@@ -548,8 +548,8 @@
 
     function buildBoundary(fc) {
       S.boundary = fc.features[0].properties;
-      L.geoJSON(fc, { interactive: false, style: { pane: "boundary", color: "#ffffff", weight: 6, opacity: 0.8, fill: false } }).addTo(boundaryGroup);
-      L.geoJSON(fc, { interactive: false, style: { pane: "boundary", color: BOUNDARY_COLOR, weight: 2.5, opacity: 0.9, fillColor: BOUNDARY_COLOR, fillOpacity: 0.04 } }).addTo(boundaryGroup);
+      L.geoJSON(fc, { interactive: false, style: { pane: "boundary", color: "#ffffff", weight: 8, opacity: 0.8, fill: false } }).addTo(boundaryGroup);
+      L.geoJSON(fc, { interactive: false, style: { pane: "boundary", color: BOUNDARY_COLOR, weight: 4.5, opacity: 0.95, fillColor: BOUNDARY_COLOR, fillOpacity: 0.04 } }).addTo(boundaryGroup);
     }
 
     function highlightedZone() {
@@ -561,9 +561,9 @@
 
     function zoneStyle(code) {
       const near = map.getZoom() >= ZOOM.footprintsMin, hl = highlightedZone();
-      let fillOpacity = near ? 0.10 : 0.24, weight = 1, color = ZONE_EDGE, opacity = 0.55;
+      let fillOpacity = near ? 0.10 : 0.24, weight = 2.5, color = ZONE_EDGE, opacity = 0.85;
       if (hl) {
-        if (code === hl) { fillOpacity = near ? 0.16 : 0.34; weight = near ? 2 : 3; color = shade(schoolColor(code), 0.2); opacity = 0.95; }
+        if (code === hl) { fillOpacity = near ? 0.16 : 0.34; weight = 4; color = shade(schoolColor(code), 0.2); opacity = 0.95; }
         else fillOpacity = near ? 0.04 : 0.08;
       }
       return { pane: "zones", fillColor: schoolColor(code), fillOpacity, color, weight, opacity };
